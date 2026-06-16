@@ -1,19 +1,18 @@
-import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { finalize, map, tap } from 'rxjs';
 
 import {
-  ApiResponse,
   CreateScheduleTaskRequest,
   ScheduleTask,
   TaskStatus,
 } from '../models/schedule-task.model';
+import { ScheduleApiService } from './schedule-api.service';
 
 @Injectable({
   providedIn: 'root',
 })
 export class ScheduleService {
-  private readonly http = inject(HttpClient);
+  private readonly scheduleApi = inject(ScheduleApiService);
   private readonly tasksSignal = signal<ScheduleTask[]>([]);
   private readonly selectedTaskSignal = signal<ScheduleTask | null>(null);
   private readonly loadingSignal = signal(false);
@@ -25,16 +24,18 @@ export class ScheduleService {
   readonly error = this.errorSignal.asReadonly();
   readonly totalTasks = computed(() => this.tasksSignal().length);
   readonly pendingTasks = computed(
-    () => this.countByStatus('PENDING') + this.countByStatus('RETRYING'),
+    () =>
+      this.countByStatus(TaskStatus.PENDING) +
+      this.countByStatus(TaskStatus.RETRYING),
   );
-  readonly runningTasks = computed(() => this.countByStatus('RUNNING'));
-  readonly failedTasks = computed(() => this.countByStatus('FAILED'));
+  readonly runningTasks = computed(() => this.countByStatus(TaskStatus.RUNNING));
+  readonly failedTasks = computed(() => this.countByStatus(TaskStatus.FAILED));
 
   loadSchedules() {
     this.loadingSignal.set(true);
     this.errorSignal.set(null);
 
-    return this.http.get<ApiResponse<ScheduleTask[]>>('/schedules').pipe(
+    return this.scheduleApi.listSchedules().pipe(
       map((response) => response.data ?? []),
       tap((tasks) => this.tasksSignal.set(tasks)),
       finalize(() => this.loadingSignal.set(false)),
@@ -45,7 +46,7 @@ export class ScheduleService {
     this.loadingSignal.set(true);
     this.errorSignal.set(null);
 
-    return this.http.get<ApiResponse<ScheduleTask>>(`/schedules/${id}`).pipe(
+    return this.scheduleApi.getSchedule({ id }).pipe(
       map((response) => response.data ?? null),
       tap((task) => this.selectedTaskSignal.set(task)),
       finalize(() => this.loadingSignal.set(false)),
@@ -56,8 +57,8 @@ export class ScheduleService {
     this.loadingSignal.set(true);
     this.errorSignal.set(null);
 
-    return this.http
-      .post<ApiResponse<ScheduleTask>>('/schedules', payload)
+    return this.scheduleApi
+      .createSchedule(payload)
       .pipe(
         map((response) => response.data),
         tap((task) => {
@@ -73,8 +74,8 @@ export class ScheduleService {
     this.loadingSignal.set(true);
     this.errorSignal.set(null);
 
-    return this.http
-      .patch<ApiResponse<ScheduleTask>>(`/schedules/${id}/cancel`, {})
+    return this.scheduleApi
+      .cancelSchedule({ id })
       .pipe(
         map((response) => response.data),
         tap((task) => {

@@ -1,18 +1,51 @@
-export type TaskStatus =
-  | 'PENDING'
-  | 'RUNNING'
-  | 'RETRYING'
-  | 'SUCCESS'
-  | 'FAILED'
-  | 'CANCELED';
+export enum TaskType {
+  FILE_READ = 'FILE_READ',
+  FILE_IMPORT = 'FILE_IMPORT',
+  FORM_FILL = 'FORM_FILL',
+  EMAIL = 'EMAIL',
+}
 
-export type TaskType = 'FILE_READ' | 'FILE_IMPORT' | 'FORM_FILL' | 'EMAIL';
+export enum TaskStatus {
+  PENDING = 'PENDING',
+  RUNNING = 'RUNNING',
+  SUCCESS = 'SUCCESS',
+  FAILED = 'FAILED',
+  RETRYING = 'RETRYING',
+  CANCELLED = 'CANCELLED',
+  PAUSED = 'PAUSED',
+}
+
+export enum ExecutionStatus {
+  PENDING = 'PENDING',
+  RUNNING = 'RUNNING',
+  SUCCESS = 'SUCCESS',
+  FAILED = 'FAILED',
+  TIMED_OUT = 'TIMED_OUT',
+  CANCELLED = 'CANCELLED',
+}
+
+export enum TaskLogLevel {
+  DEBUG = 'DEBUG',
+  INFO = 'INFO',
+  WARN = 'WARN',
+  ERROR = 'ERROR',
+}
+
+export type ApiJsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | ApiJsonValue[]
+  | { [key: string]: ApiJsonValue };
+
+export type ApiJsonObject = { [key: string]: ApiJsonValue };
 
 export interface ScheduleTask {
   id: string;
   type: TaskType;
   status: TaskStatus;
-  payload: Record<string, unknown>;
+  payload: ApiJsonObject;
   scheduleAt: string | null;
   cronExpr: string | null;
   idempotencyKey: string | null;
@@ -22,26 +55,97 @@ export interface ScheduleTask {
   timeoutSeconds: number;
   createdAt: string;
   updatedAt: string;
+  executions?: TaskExecution[];
+  logs?: TaskLog[];
 }
 
-export interface CreateScheduleTaskRequest {
+export interface TaskExecution {
+  id: string;
+  taskId: string;
+  status: ExecutionStatus;
+  startedAt: string | null;
+  finishedAt: string | null;
+  errorCode: string | null;
+  errorMessage: string | null;
+  result: ApiJsonObject | null;
+  logs?: TaskLog[];
+}
+
+export interface TaskLog {
+  id: string;
+  taskId: string;
+  executionId: string | null;
+  correlationId: string | null;
+  message: string;
+  level: TaskLogLevel;
+  createdAt: string;
+}
+
+export interface CreateScheduleRequest {
   type: TaskType;
-  payload: Record<string, unknown>;
+  payload: ApiJsonObject;
   scheduleAt?: string;
   cronExpr?: string;
+  idempotencyKey?: string;
+  retryCount?: number;
+  maxRetry?: number;
+  retryDelaySeconds?: number;
+  timeoutSeconds?: number;
+}
+
+export interface PushScheduleRequest {
+  type: TaskType;
+  payload: ApiJsonObject;
   idempotencyKey?: string;
   maxRetry?: number;
   retryDelaySeconds?: number;
   timeoutSeconds?: number;
 }
 
+export type CreateScheduleTaskRequest = CreateScheduleRequest;
+
+export type PushScheduleTaskRequest = PushScheduleRequest;
+
+export type ListSchedulesRequest = Record<string, never>;
+
+export interface GetScheduleRequest {
+  id: string;
+}
+
+export interface CancelScheduleRequest {
+  id: string;
+}
+
+export interface ApiError {
+  code: string;
+  message: string;
+  details?: unknown;
+}
+
 export interface ApiResponse<T> {
   success: boolean;
   data?: T;
-  error?: {
-    code: string;
-    message: string;
-  };
+  error?: ApiError;
   meta?: Record<string, unknown>;
   correlationId?: string;
 }
+
+export interface IdempotentScheduleResponseMeta {
+  idempotentReplay: boolean;
+}
+
+export type ScheduleResponse = ApiResponse<ScheduleTask>;
+
+export type CreateScheduleTaskResponse = ScheduleResponse & {
+  meta?: IdempotentScheduleResponseMeta;
+};
+
+export type PushScheduleTaskResponse = ScheduleResponse & {
+  meta?: IdempotentScheduleResponseMeta;
+};
+
+export type ListSchedulesResponse = ApiResponse<ScheduleTask[]>;
+
+export type GetScheduleResponse = ScheduleResponse;
+
+export type CancelScheduleResponse = ScheduleResponse;
