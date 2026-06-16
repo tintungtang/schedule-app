@@ -29,6 +29,7 @@ export class ScheduleService {
       this.countByStatus(TaskStatus.RETRYING),
   );
   readonly runningTasks = computed(() => this.countByStatus(TaskStatus.RUNNING));
+  readonly successTasks = computed(() => this.countByStatus(TaskStatus.SUCCESS));
   readonly failedTasks = computed(() => this.countByStatus(TaskStatus.FAILED));
 
   loadSchedules() {

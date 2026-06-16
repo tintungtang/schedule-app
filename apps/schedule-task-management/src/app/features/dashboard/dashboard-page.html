@@ -6,29 +6,38 @@
   <a routerLink="/schedules" class="primary-action">View schedules</a>
 </header>
 
+@if (schedules.error()) {
+<section class="state-panel error-state" role="alert">
+  <div>
+    <h2>Dashboard unavailable</h2>
+    <p>{{ schedules.error() }}</p>
+  </div>
+  <button type="button" (click)="loadDashboard()">Retry</button>
+</section>
+} @else if (schedules.loading()) {
+<section class="metrics" aria-label="Loading schedule task metrics">
+  @for (card of dashboardCards(); track card.label) {
+  <article class="metric-card loading-card">
+    <span>{{ card.title }}</span>
+    <strong aria-hidden="true"></strong>
+  </article>
+  }
+</section>
+} @else {
 <section class="metrics" aria-label="Schedule task metrics">
-  <article>
-    <span>Total</span>
-    <strong>{{ schedules.totalTasks() }}</strong>
+  @for (card of dashboardCards(); track card.label) {
+  <article class="metric-card {{ card.tone }}">
+    <span>{{ card.title }}</span>
+    <strong>{{ card.value }}</strong>
+    <small>{{ card.label }}</small>
   </article>
-  <article>
-    <span>Pending</span>
-    <strong>{{ schedules.pendingTasks() }}</strong>
-  </article>
-  <article>
-    <span>Running</span>
-    <strong>{{ schedules.runningTasks() }}</strong>
-  </article>
-  <article>
-    <span>Failed</span>
-    <strong>{{ schedules.failedTasks() }}</strong>
-  </article>
+  }
 </section>
 
-<section class="empty-state">
-  <h2>Schedule Task Management</h2>
-  <p>
-    Monitor queued work, inspect execution state, and cancel pending jobs from
-    one responsive workspace.
-  </p>
+@if (schedules.totalTasks() === 0) {
+<section class="state-panel empty-state">
+  <h2>No tasks to summarize</h2>
+  <p>Created and pushed tasks will appear in the dashboard cards.</p>
 </section>
+}
+}

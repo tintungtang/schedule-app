@@ -33,29 +33,95 @@
 
 .metrics {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
   gap: 1rem;
 
-  article {
+  .metric-card {
+    position: relative;
+    overflow: hidden;
+    min-height: 9rem;
     padding: 1rem;
     border: 1px solid #e2e8f0;
     border-radius: 0.5rem;
     background: #ffffff;
   }
 
+  .metric-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 0.25rem;
+    background: #64748b;
+  }
+
   span {
     color: #64748b;
     font-weight: 700;
+    font-size: 0.78rem;
+    text-transform: uppercase;
   }
 
   strong {
     display: block;
     margin-top: 0.5rem;
-    font-size: 2rem;
+    color: #0f172a;
+    font-size: 2.5rem;
+    line-height: 1;
+  }
+
+  small {
+    display: block;
+    margin-top: 1rem;
+    color: #64748b;
+    font-weight: 700;
+  }
+
+  .total::before {
+    background: #334155;
+  }
+
+  .pending::before {
+    background: #d97706;
+  }
+
+  .running::before {
+    background: #2563eb;
+  }
+
+  .success::before {
+    background: #16a34a;
+  }
+
+  .failed::before {
+    background: #dc2626;
+  }
+
+  .loading-card span,
+  .loading-card strong {
+    border-radius: 999px;
+    color: transparent;
+    background: linear-gradient(90deg, #e2e8f0 25%, #f8fafc 50%, #e2e8f0 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s ease-in-out infinite;
+  }
+
+  .loading-card span {
+    display: block;
+    width: 7rem;
+    height: 0.85rem;
+  }
+
+  .loading-card strong {
+    width: 4rem;
+    height: 2.5rem;
   }
 }
 
-.empty-state {
+.state-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
   margin-top: 1rem;
   padding: 1.25rem;
   border: 1px solid #e2e8f0;
@@ -71,6 +137,40 @@
     margin-top: 0.5rem;
     color: #475569;
   }
+
+  button {
+    min-height: 2.5rem;
+    padding: 0 1rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: #991b1b;
+    color: #ffffff;
+    font-weight: 700;
+  }
+}
+
+.error-state {
+  margin-top: 0;
+  border-color: #fecaca;
+  background: #fef2f2;
+
+  h2 {
+    color: #7f1d1d;
+  }
+
+  p {
+    color: #991b1b;
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
 }
 
 @media (max-width: 760px) {
@@ -78,14 +178,15 @@
     align-items: flex-start;
     flex-direction: column;
   }
-
-  .metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 460px) {
-  .metrics {
-    grid-template-columns: 1fr;
+  .state-panel {
+    align-items: flex-start;
+    flex-direction: column;
+
+    button {
+      width: 100%;
+    }
   }
 }
