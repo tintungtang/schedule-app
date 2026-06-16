@@ -3,7 +3,7 @@ FROM docker.io/node:lts-alpine AS builder
 WORKDIR /workspace
 
 COPY package*.json ./
-RUN npm ci
+RUN npm ci --no-audit --no-fund
 
 COPY . .
 RUN npx prisma generate
@@ -19,7 +19,8 @@ WORKDIR /app
 
 COPY --from=builder /workspace/apps/api/dist ./
 COPY --from=builder /workspace/prisma ./prisma
-RUN npm --omit=dev -f install
+RUN npm ci --omit=dev --no-audit --no-fund
+RUN npm install --no-save --no-audit --no-fund prisma@6.19.3
 RUN npx prisma generate --schema=./prisma/schema.prisma
 
 CMD ["node", "main.js"]

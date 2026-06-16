@@ -64,6 +64,22 @@ npx nx run-many -t lint test build e2e --parallel=3
 npx nx graph
 ```
 
+## 🐳 Docker Compose
+
+Run the API with PostgreSQL and MailHog:
+
+```bash
+docker compose up
+```
+
+Compose starts:
+
+- `app` - the API service on http://localhost:3333/api
+- `postgres` - PostgreSQL on localhost:5432 with data stored in the `postgres-data` volume
+- `mailhog` - SMTP on localhost:1025 and the MailHog UI on http://localhost:8025
+
+The app container uses environment variables from `docker-compose.yml`, waits for PostgreSQL, runs Prisma migrations with `prisma migrate deploy`, then starts the API.
+
 ## ⭐ Featured Nx Capabilities
 
 This repository showcases several powerful Nx features:

@@ -1,4 +1,27 @@
 services:
+  app:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: schedule-app-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailhog:
+        condition: service_started
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3333
+      APP_GLOBAL_PREFIX: api
+      DATABASE_URL: postgresql://schedule:schedule@postgres:5432/schedule_app?schema=public
+      SMTP_HOST: mailhog
+      SMTP_PORT: 1025
+      SMTP_FROM: noreply@schedule-app.local
+    command: sh -c "npx prisma migrate deploy --schema=./prisma/schema.prisma && node main.js"
+    ports:
+      - '3333:3333'
+
   postgres:
     image: postgres:16-alpine
     container_name: schedule-app-postgres
@@ -17,21 +40,15 @@ services:
       timeout: 5s
       retries: 5
 
-  api:
-    build:
-      context: .
-      dockerfile: apps/api/Dockerfile
-    depends_on:
-      postgres:
-        condition: service_healthy
-    env_file:
-      - .env
+  mailhog:
+    image: mailhog/mailhog:v1.0.1
+    container_name: schedule-app-mailhog
+    restart: unless-stopped
     environment:
-      HOST: 0.0.0.0
-      DATABASE_URL: postgresql://schedule:schedule@postgres:5432/schedule_app?schema=public
-    command: sh -c "npx prisma db push --schema=./prisma/schema.prisma && node main.js"
+      MH_HOSTNAME: mailhog
     ports:
-      - '3333:3333'
+      - '1025:1025'
+      - '8025:8025'
 
 volumes:
   postgres-data:

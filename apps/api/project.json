@@ -67,7 +67,11 @@
       }
     },
     "docker:build": {
-      "dependsOn": ["build"]
+      "dependsOn": ["build"],
+      "options": {
+        "cwd": ".",
+        "command": "docker build -f apps/api/Dockerfile -t apps-api ."
+      }
     }
   }
 }
