@@ -31,7 +31,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
         : HttpStatus.INTERNAL_SERVER_ERROR;
     const exceptionResponse =
       exception instanceof HttpException ? exception.getResponse() : undefined;
-    const message = this.resolveMessage(exceptionResponse, exception);
+    const message = this.resolveMessage(exceptionResponse, exception, status);
     const correlationId =
       this.requestContext.getCorrelationId() ??
       request.correlationId ??
@@ -58,7 +58,15 @@ export class HttpExceptionFilter implements ExceptionFilter {
     });
   }
 
-  private resolveMessage(exceptionResponse: unknown, exception: unknown) {
+  private resolveMessage(
+    exceptionResponse: unknown,
+    exception: unknown,
+    status: number,
+  ) {
+    if (status >= 500) {
+      return 'Internal server error';
+    }
+
     if (typeof exceptionResponse === 'string') {
       return exceptionResponse;
     }

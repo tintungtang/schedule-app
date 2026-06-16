@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
   ExecutionStatus,
   Prisma,
@@ -8,24 +8,21 @@ import {
 } from '@prisma/client';
 
 import { PrismaService } from '../../prisma/prisma.service';
+import { getNextCronRun } from '../cron-expression';
 import { CreateScheduleTaskDto } from '../dto/create-schedule-task.dto';
 import { PushScheduleTaskDto } from '../dto/push-schedule-task.dto';
 import { UpdateScheduleTaskDto } from '../dto/update-schedule-task.dto';
 
 @Injectable()
 export class ScheduleTaskRepository {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   create(data: CreateScheduleTaskDto | PushScheduleTaskDto, scheduleAt?: Date) {
     return this.prisma.scheduleTask.create({
       data: {
         type: data.type,
         payload: data.payload as Prisma.InputJsonValue,
-        scheduleAt:
-          scheduleAt ??
-          ('scheduleAt' in data && data.scheduleAt
-            ? new Date(data.scheduleAt)
-            : undefined),
+        scheduleAt: this.resolveScheduleAt(data, scheduleAt),
         cronExpr: 'cronExpr' in data ? data.cronExpr : undefined,
         idempotencyKey: data.idempotencyKey,
         maxRetry: data.maxRetry,
@@ -158,7 +155,7 @@ export class ScheduleTaskRepository {
   }
 
   completeExecution(input: {
-    taskId: string;
+    task: ScheduleTask;
     executionId: string;
     correlationId: string;
     result: Prisma.InputJsonValue;
@@ -173,12 +170,18 @@ export class ScheduleTaskRepository {
         },
       });
       const task = await tx.scheduleTask.update({
-        where: { id: input.taskId },
-        data: { status: TaskStatus.SUCCESS },
+        where: { id: input.task.id },
+        data: input.task.cronExpr
+          ? {
+              status: TaskStatus.PENDING,
+              retryCount: 0,
+              scheduleAt: getNextCronRun(input.task.cronExpr),
+            }
+          : { status: TaskStatus.SUCCESS },
       });
       await tx.taskLog.create({
         data: {
-          taskId: input.taskId,
+          taskId: input.task.id,
           executionId: input.executionId,
           correlationId: input.correlationId,
           level: TaskLogLevel.INFO,
@@ -245,5 +248,24 @@ export class ScheduleTaskRepository {
     return this.prisma.scheduleTask.delete({
       where: { id },
     });
+  }
+
+  private resolveScheduleAt(
+    data: CreateScheduleTaskDto | PushScheduleTaskDto,
+    scheduleAt?: Date,
+  ) {
+    if (scheduleAt) {
+      return scheduleAt;
+    }
+
+    if ('scheduleAt' in data && data.scheduleAt) {
+      return new Date(data.scheduleAt);
+    }
+
+    if ('cronExpr' in data && data.cronExpr) {
+      return getNextCronRun(data.cronExpr);
+    }
+
+    return undefined;
   }
 }

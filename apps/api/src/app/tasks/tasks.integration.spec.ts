@@ -373,7 +373,7 @@ class InMemoryScheduleTaskRepository {
   }
 
   completeExecution(input: {
-    taskId: string;
+    task: ScheduleTask;
     executionId: string;
     correlationId: string;
     result: Prisma.InputJsonValue;
@@ -389,14 +389,14 @@ class InMemoryScheduleTaskRepository {
     }
 
     this.logs.push({
-      taskId: input.taskId,
+      taskId: input.task.id,
       executionId: input.executionId,
       correlationId: input.correlationId,
       level: TaskLogLevel.INFO,
       message: 'Task execution completed successfully.',
     });
 
-    return this.updateStatus(input.taskId, TaskStatus.SUCCESS);
+    return this.updateStatus(input.task.id, TaskStatus.SUCCESS);
   }
 
   failExecution(input: {

@@ -35,7 +35,7 @@ async function bootstrap() {
     .setDescription('Backend API for managing scheduled tasks.')
     .setVersion('1.0')
     .addTag('health')
-    .addTag('tasks')
+    .addTag('schedules')
     .build();
   const swaggerDocument = SwaggerModule.createDocument(app, swaggerConfig);
   SwaggerModule.setup('docs', app, swaggerDocument);

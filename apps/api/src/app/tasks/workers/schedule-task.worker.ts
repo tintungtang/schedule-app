@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { randomUUID } from 'node:crypto';
 
@@ -8,7 +8,10 @@ import { SchedulerEngineService } from './scheduler-engine.service';
 export class ScheduleTaskWorker {
   private readonly logger = new Logger(ScheduleTaskWorker.name);
 
-  constructor(private readonly schedulerEngine: SchedulerEngineService) {}
+  constructor(
+    @Inject(SchedulerEngineService)
+    private readonly schedulerEngine: SchedulerEngineService,
+  ) {}
 
   @Cron(CronExpression.EVERY_MINUTE)
   async handleDueTasks() {

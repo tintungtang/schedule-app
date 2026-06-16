@@ -20,8 +20,10 @@ export class FileReadTaskHandler implements TaskHandler {
 
   async execute(
     task: ScheduleTask,
-    _context: TaskHandlerContext,
+    context: TaskHandlerContext,
   ): Promise<TaskHandlerResult> {
+    void context;
+
     const payload = this.validatePayload(task.payload);
     const [fileStats, content] = await Promise.all([
       stat(payload.filePath),

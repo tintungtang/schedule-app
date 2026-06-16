@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { TaskType } from '@prisma/client';
 
 import { EmailTaskHandler } from './email-task.handler';
@@ -12,9 +12,13 @@ export class TaskHandlerRegistry {
   private readonly handlers: Map<TaskType, TaskHandler>;
 
   constructor(
+    @Inject(FileReadTaskHandler)
     fileReadTaskHandler: FileReadTaskHandler,
+    @Inject(FileImportTaskHandler)
     fileImportTaskHandler: FileImportTaskHandler,
+    @Inject(FormFillTaskHandler)
     formFillTaskHandler: FormFillTaskHandler,
+    @Inject(EmailTaskHandler)
     emailTaskHandler: EmailTaskHandler,
   ) {
     this.handlers = new Map(

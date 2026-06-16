@@ -1,4 +1,4 @@
-import { Injectable, NestMiddleware } from '@nestjs/common';
+import { Inject, Injectable, NestMiddleware } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { NextFunction, Request, Response } from 'express';
 
@@ -13,7 +13,10 @@ type RequestWithCorrelationId = Request & {
 export class CorrelationIdMiddleware implements NestMiddleware {
   private readonly logger = new StructuredLogger();
 
-  constructor(private readonly requestContext: RequestContextService) {}
+  constructor(
+    @Inject(RequestContextService)
+    private readonly requestContext: RequestContextService,
+  ) {}
 
   use(
     request: RequestWithCorrelationId,

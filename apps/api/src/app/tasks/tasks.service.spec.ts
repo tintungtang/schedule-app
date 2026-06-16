@@ -70,6 +70,17 @@ describe('TasksService', () => {
     expect(repository.create).not.toHaveBeenCalled();
   });
 
+  it('rejects invalid cron expressions', async () => {
+    await expect(
+      service.create({
+        type: TaskType.EMAIL,
+        payload: {},
+        cronExpr: '* * *',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(repository.create).not.toHaveBeenCalled();
+  });
+
   it('returns the existing task for an idempotency replay', async () => {
     const task = createTask(TaskStatus.PENDING);
     repository.findByIdempotencyKey.mockResolvedValue(task);

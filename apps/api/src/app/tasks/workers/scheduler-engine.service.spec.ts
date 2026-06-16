@@ -62,7 +62,7 @@ describe('SchedulerEngineService', () => {
       repository.promoteDueRetryingTasks.mock.invocationCallOrder[0],
     ).toBeLessThan(repository.claimDueTasks.mock.invocationCallOrder[0]);
     expect(repository.completeExecution).toHaveBeenCalledWith({
-      taskId: task.id,
+      task,
       executionId: 'execution-id',
       correlationId: 'correlation-id',
       result: { ok: true },

@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { Prisma, TaskStatus } from '@prisma/client';
 
+import { getNextCronRun } from './cron-expression';
 import { CreateScheduleTaskDto } from './dto/create-schedule-task.dto';
 import { PushScheduleTaskDto } from './dto/push-schedule-task.dto';
 import { UpdateScheduleTaskDto } from './dto/update-schedule-task.dto';
@@ -24,6 +25,10 @@ export class TasksService {
       throw new BadRequestException(
         'Either scheduleAt or cronExpr must be provided.',
       );
+    }
+
+    if (createTaskDto.cronExpr) {
+      this.validateCronExpr(createTaskDto.cronExpr);
     }
 
     return this.createIdempotently(createTaskDto);
@@ -113,6 +118,16 @@ export class TasksService {
       }
 
       throw error;
+    }
+  }
+
+  private validateCronExpr(cronExpr: string) {
+    try {
+      getNextCronRun(cronExpr);
+    } catch (error) {
+      throw new BadRequestException(
+        error instanceof Error ? error.message : 'Invalid cron expression.',
+      );
     }
   }
 }

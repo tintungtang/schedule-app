@@ -79,7 +79,7 @@ export class SchedulerEngineService {
       );
 
       await this.scheduleTaskRepository.completeExecution({
-        taskId: task.id,
+        task,
         executionId,
         correlationId,
         result,

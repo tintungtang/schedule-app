@@ -122,6 +122,33 @@ describe('ScheduleTaskRepository', () => {
       },
     });
   });
+
+  it('reschedules a cron task after successful execution', async () => {
+    const task = createTask({
+      cronExpr: '*/15 * * * *',
+      retryCount: 2,
+    });
+    const tx = createTransactionMock();
+    const repository = new ScheduleTaskRepository({
+      $transaction: vi.fn((callback) => callback(tx)),
+    } as unknown as PrismaService);
+
+    await repository.completeExecution({
+      task,
+      executionId: 'execution-id',
+      correlationId: 'correlation-id',
+      result: { ok: true },
+    });
+
+    expect(tx.scheduleTask.update).toHaveBeenCalledWith({
+      where: { id: task.id },
+      data: {
+        status: TaskStatus.PENDING,
+        retryCount: 0,
+        scheduleAt: new Date('2026-06-16T10:15:00.000Z'),
+      },
+    });
+  });
 });
 
 function createTransactionMock() {

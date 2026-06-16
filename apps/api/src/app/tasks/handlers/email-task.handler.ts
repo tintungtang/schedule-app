@@ -20,8 +20,10 @@ export class EmailTaskHandler implements TaskHandler {
 
   async execute(
     task: ScheduleTask,
-    _context: TaskHandlerContext,
+    context: TaskHandlerContext,
   ): Promise<TaskHandlerResult> {
+    void context;
+
     const payload = this.validatePayload(task.payload);
 
     return {

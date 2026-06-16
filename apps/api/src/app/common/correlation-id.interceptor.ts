@@ -1,6 +1,7 @@
 import {
   CallHandler,
   ExecutionContext,
+  Inject,
   Injectable,
   NestInterceptor,
 } from '@nestjs/common';
@@ -10,7 +11,10 @@ import { RequestContextService } from './request-context.service';
 
 @Injectable()
 export class CorrelationIdInterceptor implements NestInterceptor {
-  constructor(private readonly requestContext: RequestContextService) {}
+  constructor(
+    @Inject(RequestContextService)
+    private readonly requestContext: RequestContextService,
+  ) {}
 
   intercept(
     _context: ExecutionContext,
