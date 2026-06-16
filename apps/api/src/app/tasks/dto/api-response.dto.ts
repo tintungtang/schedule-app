@@ -16,4 +16,7 @@ export class ApiResponseDto<T> {
 
   @ApiPropertyOptional()
   meta?: Record<string, unknown>;
+
+  @ApiPropertyOptional()
+  correlationId?: string;
 }

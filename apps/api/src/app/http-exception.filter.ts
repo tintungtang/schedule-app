@@ -5,12 +5,25 @@ import {
   HttpException,
   HttpStatus,
 } from '@nestjs/common';
-import { Response } from 'express';
+import { randomUUID } from 'node:crypto';
+import { Request, Response } from 'express';
+
+import { RequestContextService } from './common/request-context.service';
+import { StructuredLogger } from './common/structured-logger.service';
+
+type RequestWithCorrelationId = Request & {
+  correlationId?: string;
+};
 
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
+  private readonly logger = new StructuredLogger();
+
+  constructor(private readonly requestContext = new RequestContextService()) {}
+
   catch(exception: unknown, host: ArgumentsHost) {
     const context = host.switchToHttp();
+    const request = context.getRequest<RequestWithCorrelationId>();
     const response = context.getResponse<Response>();
     const status =
       exception instanceof HttpException
@@ -19,18 +32,29 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const exceptionResponse =
       exception instanceof HttpException ? exception.getResponse() : undefined;
     const message = this.resolveMessage(exceptionResponse, exception);
-    const details =
-      typeof exceptionResponse === 'object' && exceptionResponse !== null
-        ? exceptionResponse
-        : undefined;
+    const correlationId =
+      this.requestContext.getCorrelationId() ??
+      request.correlationId ??
+      randomUUID();
+
+    response.setHeader('x-correlation-id', correlationId);
+
+    this.logger.error({
+      message: 'HTTP request failed',
+      statusCode: status,
+      errorCode: this.resolveCode(status),
+      errorMessage: message,
+      correlationId,
+      ...(exception instanceof Error ? { stack: exception.stack } : {}),
+    });
 
     response.status(status).json({
       success: false,
       error: {
         code: this.resolveCode(status),
         message,
-        ...(details ? { details } : {}),
       },
+      correlationId,
     });
   }
 

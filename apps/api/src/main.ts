@@ -1,21 +1,27 @@
-import { Logger, ValidationPipe } from '@nestjs/common';
+import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
+import { CorrelationIdInterceptor } from './app/common/correlation-id.interceptor';
+import { RequestContextService } from './app/common/request-context.service';
+import { StructuredLogger } from './app/common/structured-logger.service';
 import { HttpExceptionFilter } from './app/http-exception.filter';
 import { AppModule } from './app/app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const logger = new StructuredLogger();
+  const app = await NestFactory.create(AppModule, { logger });
   const configService = app.get(ConfigService);
+  const requestContext = app.get(RequestContextService);
   const globalPrefix = configService.get<string>('APP_GLOBAL_PREFIX', 'api');
   const port = configService.get<number>('PORT', 3333);
   const host = configService.get<string>('HOST', '0.0.0.0');
 
   app.setGlobalPrefix(globalPrefix);
   app.enableCors();
-  app.useGlobalFilters(new HttpExceptionFilter());
+  app.useGlobalFilters(new HttpExceptionFilter(requestContext));
+  app.useGlobalInterceptors(new CorrelationIdInterceptor(requestContext));
   app.useGlobalPipes(
     new ValidationPipe({
       transform: true,
@@ -35,8 +41,8 @@ async function bootstrap() {
   SwaggerModule.setup('docs', app, swaggerDocument);
 
   await app.listen(port, host);
-  Logger.log(`API ready at http://${host}:${port}/${globalPrefix}`);
-  Logger.log(`Swagger docs ready at http://${host}:${port}/docs`);
+  logger.log(`API ready at http://${host}:${port}/${globalPrefix}`);
+  logger.log(`Swagger docs ready at http://${host}:${port}/docs`);
 }
 
 void bootstrap();

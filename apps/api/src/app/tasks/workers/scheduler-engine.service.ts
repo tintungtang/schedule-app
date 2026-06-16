@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { randomUUID } from 'node:crypto';
 
 import { TaskHandlerRegistry } from '../handlers/task-handler.registry';
 import { ScheduleTaskRepository } from '../repositories/schedule-task.repository';
@@ -15,17 +16,37 @@ export class SchedulerEngineService {
   ) {}
 
   async runDueTasks() {
-    const claimedTasks = await this.scheduleTaskRepository.claimDueTasks(
-      this.batchSize,
-    );
+    const schedulerCorrelationId = randomUUID();
+    let claimedTasks: Awaited<
+      ReturnType<ScheduleTaskRepository['claimDueTasks']>
+    >;
+
+    try {
+      claimedTasks = await this.scheduleTaskRepository.claimDueTasks(
+        this.batchSize,
+      );
+    } catch (error) {
+      this.logger.error({
+        message: 'Failed to claim due schedule tasks',
+        correlationId: schedulerCorrelationId,
+        error: this.resolveErrorMessage(error),
+        ...(error instanceof Error ? { stack: error.stack } : {}),
+      });
+
+      return;
+    }
 
     if (claimedTasks.length === 0) {
       return;
     }
 
-    this.logger.log(`Claimed ${claimedTasks.length} schedule task(s).`);
+    this.logger.log({
+      message: 'Claimed schedule tasks',
+      count: claimedTasks.length,
+      correlationId: schedulerCorrelationId,
+    });
 
-    await Promise.all(
+    await Promise.allSettled(
       claimedTasks.map(({ task, executionId, correlationId }) =>
         this.executeClaimedTask(task, executionId, correlationId),
       ),
@@ -38,6 +59,13 @@ export class SchedulerEngineService {
     correlationId: string,
   ) {
     try {
+      this.logger.log({
+        message: 'Task execution started',
+        taskId: task.id,
+        taskType: task.type,
+        executionId,
+        correlationId,
+      });
       const handler = this.taskHandlerRegistry.get(task.type);
       const { result } = await handler.execute(task, {
         executionId,
@@ -50,21 +78,53 @@ export class SchedulerEngineService {
         correlationId,
         result,
       });
-    } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : 'Unknown task execution error';
-
-      this.logger.error(
-        `Task ${task.id} execution ${executionId} failed: ${errorMessage}`,
-      );
-
-      await this.scheduleTaskRepository.failExecution({
-        task,
+      this.logger.log({
+        message: 'Task execution completed',
+        taskId: task.id,
+        taskType: task.type,
         executionId,
         correlationId,
-        errorCode: error instanceof Error ? error.name : 'TaskExecutionError',
-        errorMessage,
       });
+    } catch (error) {
+      const errorMessage = this.resolveErrorMessage(error);
+
+      this.logger.error({
+        message: 'Task execution failed',
+        taskId: task.id,
+        taskType: task.type,
+        executionId,
+        correlationId,
+        error: errorMessage,
+        ...(error instanceof Error ? { stack: error.stack } : {}),
+      });
+
+      try {
+        await this.scheduleTaskRepository.failExecution({
+          task,
+          executionId,
+          correlationId,
+          errorCode: error instanceof Error ? error.name : 'TaskExecutionError',
+          errorMessage,
+        });
+      } catch (failurePersistenceError) {
+        this.logger.error({
+          message: 'Failed to persist task execution failure',
+          taskId: task.id,
+          taskType: task.type,
+          executionId,
+          correlationId,
+          error: this.resolveErrorMessage(failurePersistenceError),
+          ...(failurePersistenceError instanceof Error
+            ? { stack: failurePersistenceError.stack }
+            : {}),
+        });
+      }
     }
+  }
+
+  private resolveErrorMessage(error: unknown) {
+    return error instanceof Error
+      ? error.message
+      : 'Unknown task execution error';
   }
 }
