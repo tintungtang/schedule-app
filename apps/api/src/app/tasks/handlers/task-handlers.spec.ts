@@ -1,0 +1,168 @@
+import { ScheduleTask, TaskStatus, TaskType } from '@prisma/client';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+
+import { EmailTaskHandler } from './email-task.handler';
+import { FileImportTaskHandler } from './file-import-task.handler';
+import { FileReadTaskHandler } from './file-read-task.handler';
+import { FormFillTaskHandler } from './form-fill-task.handler';
+
+const context = {
+  correlationId: 'correlation-id',
+  executionId: 'execution-id',
+};
+
+function createTask(type: TaskType, payload: unknown): ScheduleTask {
+  const now = new Date();
+
+  return {
+    id: 'task-id',
+    type,
+    status: TaskStatus.RUNNING,
+    payload,
+    scheduleAt: null,
+    cronExpr: null,
+    idempotencyKey: null,
+    retryCount: 0,
+    maxRetry: 3,
+    timeoutSeconds: 300,
+    createdAt: now,
+    updatedAt: now,
+  } as ScheduleTask;
+}
+
+describe('task handlers', () => {
+  let tempDir: string;
+
+  beforeEach(async () => {
+    tempDir = join(tmpdir(), `schedule-task-handlers-${Date.now()}`);
+    await mkdir(tempDir, { recursive: true });
+  });
+
+  afterEach(async () => {
+    await rm(tempDir, { force: true, recursive: true });
+  });
+
+  describe('FileReadTaskHandler', () => {
+    it('reads file metadata and preview', async () => {
+      const filePath = join(tempDir, 'input.txt');
+      await writeFile(filePath, 'one\ntwo\nthree\n', 'utf8');
+
+      const result = await new FileReadTaskHandler().execute(
+        createTask(TaskType.FILE_READ, { filePath }),
+        context,
+      );
+
+      expect(result.result).toEqual({
+        fileName: 'input.txt',
+        size: 14,
+        lineCount: 3,
+        preview: 'one\ntwo\nthree\n',
+      });
+    });
+
+    it('validates filePath', async () => {
+      await expect(
+        new FileReadTaskHandler().execute(
+          createTask(TaskType.FILE_READ, { filePath: '' }),
+          context,
+        ),
+      ).rejects.toThrow('filePath must be a non-empty string');
+    });
+  });
+
+  describe('FileImportTaskHandler', () => {
+    it('counts readable and failed files', async () => {
+      const readableFile = join(tempDir, 'a.csv');
+      const missingFile = join(tempDir, 'b.csv');
+      await writeFile(readableFile, 'id,name\n1,Tin', 'utf8');
+
+      const result = await new FileImportTaskHandler().execute(
+        createTask(TaskType.FILE_IMPORT, {
+          files: [readableFile, missingFile],
+        }),
+        context,
+      );
+
+      expect(result.result).toMatchObject({
+        totalFiles: 2,
+        success: 1,
+        failed: 1,
+      });
+      expect(result.result).toHaveProperty('errors');
+      expect((result.result as { errors: unknown[] }).errors).toHaveLength(1);
+    });
+
+    it('validates files', async () => {
+      await expect(
+        new FileImportTaskHandler().execute(
+          createTask(TaskType.FILE_IMPORT, { files: [] }),
+          context,
+        ),
+      ).rejects.toThrow('files must include at least one path');
+    });
+  });
+
+  describe('FormFillTaskHandler', () => {
+    it('fills placeholders from data', async () => {
+      const result = await new FormFillTaskHandler().execute(
+        createTask(TaskType.FORM_FILL, {
+          template: 'Hello {{name}}, your order is {{ orderId }}',
+          data: {
+            name: 'Tin',
+            orderId: 'ORD001',
+          },
+        }),
+        context,
+      );
+
+      expect(result.result).toEqual({
+        output: 'Hello Tin, your order is ORD001',
+      });
+    });
+
+    it('validates missing placeholder data', async () => {
+      await expect(
+        new FormFillTaskHandler().execute(
+          createTask(TaskType.FORM_FILL, {
+            template: 'Hello {{name}}',
+            data: {},
+          }),
+          context,
+        ),
+      ).rejects.toThrow('data is missing "name"');
+    });
+  });
+
+  describe('EmailTaskHandler', () => {
+    it('validates and simulates sending email', async () => {
+      const result = await new EmailTaskHandler().execute(
+        createTask(TaskType.EMAIL, {
+          to: ['test@example.com'],
+          subject: 'Scheduled email',
+          body: 'Hello',
+        }),
+        context,
+      );
+
+      expect(result.result).toEqual({
+        sent: true,
+        recipients: ['test@example.com'],
+      });
+    });
+
+    it('validates recipients', async () => {
+      await expect(
+        new EmailTaskHandler().execute(
+          createTask(TaskType.EMAIL, {
+            to: ['not-an-email'],
+            subject: 'Scheduled email',
+            body: 'Hello',
+          }),
+          context,
+        ),
+      ).rejects.toThrow('to[0] must be a valid email address');
+    });
+  });
+});
