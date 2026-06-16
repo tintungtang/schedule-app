@@ -1,0 +1,232 @@
+import { Injectable } from '@nestjs/common';
+import {
+  ExecutionStatus,
+  Prisma,
+  ScheduleTask,
+  TaskLogLevel,
+  TaskStatus,
+} from '@prisma/client';
+
+import { PrismaService } from '../../prisma/prisma.service';
+import { CreateScheduleTaskDto } from '../dto/create-schedule-task.dto';
+import { PushScheduleTaskDto } from '../dto/push-schedule-task.dto';
+import { UpdateScheduleTaskDto } from '../dto/update-schedule-task.dto';
+
+@Injectable()
+export class ScheduleTaskRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  create(data: CreateScheduleTaskDto | PushScheduleTaskDto, scheduleAt?: Date) {
+    return this.prisma.scheduleTask.create({
+      data: {
+        type: data.type,
+        payload: data.payload as Prisma.InputJsonValue,
+        scheduleAt:
+          scheduleAt ??
+          ('scheduleAt' in data && data.scheduleAt
+            ? new Date(data.scheduleAt)
+            : undefined),
+        cronExpr: 'cronExpr' in data ? data.cronExpr : undefined,
+        idempotencyKey: data.idempotencyKey,
+        maxRetry: data.maxRetry,
+        timeoutSeconds: data.timeoutSeconds,
+        status: TaskStatus.PENDING,
+      },
+    });
+  }
+
+  findAll() {
+    return this.prisma.scheduleTask.findMany({
+      orderBy: [{ scheduleAt: 'asc' }, { createdAt: 'asc' }],
+    });
+  }
+
+  findById(id: string) {
+    return this.prisma.scheduleTask.findUnique({
+      where: { id },
+    });
+  }
+
+  findByIdempotencyKey(idempotencyKey: string) {
+    return this.prisma.scheduleTask.findUnique({
+      where: { idempotencyKey },
+    });
+  }
+
+  findDueTasks(now = new Date()) {
+    return this.prisma.scheduleTask.findMany({
+      where: {
+        status: {
+          in: [TaskStatus.PENDING, TaskStatus.RETRYING],
+        },
+        scheduleAt: {
+          lte: now,
+        },
+      },
+      orderBy: { scheduleAt: 'asc' },
+    });
+  }
+
+  claimDueTasks(limit: number) {
+    return this.prisma.$transaction(async (tx) => {
+      const lockedRows = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id
+        FROM schedule_tasks
+        WHERE status IN ('PENDING'::"TaskStatus", 'RETRYING'::"TaskStatus")
+          AND schedule_at <= NOW()
+        ORDER BY schedule_at ASC, created_at ASC
+        LIMIT ${limit}
+        FOR UPDATE SKIP LOCKED
+      `;
+
+      const claimedTasks: Array<{
+        task: ScheduleTask;
+        executionId: string;
+        correlationId: string;
+      }> = [];
+
+      for (const { id } of lockedRows) {
+        const task = await tx.scheduleTask.update({
+          where: { id },
+          data: { status: TaskStatus.RUNNING },
+        });
+        const execution = await tx.taskExecution.create({
+          data: {
+            taskId: id,
+            status: ExecutionStatus.RUNNING,
+            startedAt: new Date(),
+          },
+        });
+        const correlationId = execution.id;
+
+        await tx.taskLog.create({
+          data: {
+            taskId: id,
+            executionId: execution.id,
+            correlationId,
+            level: TaskLogLevel.INFO,
+            message: `Claimed ${task.type} task for execution.`,
+          },
+        });
+
+        claimedTasks.push({ task, executionId: execution.id, correlationId });
+      }
+
+      return claimedTasks;
+    });
+  }
+
+  update(id: string, data: UpdateScheduleTaskDto) {
+    const updateData: Prisma.ScheduleTaskUpdateInput = {
+      type: data.type,
+      payload: data.payload as Prisma.InputJsonValue | undefined,
+      scheduleAt: data.scheduleAt ? new Date(data.scheduleAt) : undefined,
+      cronExpr: data.cronExpr,
+      idempotencyKey: data.idempotencyKey,
+      retryCount: data.retryCount,
+      maxRetry: data.maxRetry,
+      timeoutSeconds: data.timeoutSeconds,
+    };
+
+    return this.prisma.scheduleTask.update({
+      where: { id },
+      data: updateData,
+    });
+  }
+
+  updateStatus(id: string, status: TaskStatus) {
+    return this.prisma.scheduleTask.update({
+      where: { id },
+      data: { status },
+    });
+  }
+
+  completeExecution(input: {
+    taskId: string;
+    executionId: string;
+    correlationId: string;
+    result: Prisma.InputJsonValue;
+  }) {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.taskExecution.update({
+        where: { id: input.executionId },
+        data: {
+          status: ExecutionStatus.SUCCESS,
+          finishedAt: new Date(),
+          result: input.result,
+        },
+      });
+      const task = await tx.scheduleTask.update({
+        where: { id: input.taskId },
+        data: { status: TaskStatus.SUCCESS },
+      });
+      await tx.taskLog.create({
+        data: {
+          taskId: input.taskId,
+          executionId: input.executionId,
+          correlationId: input.correlationId,
+          level: TaskLogLevel.INFO,
+          message: 'Task execution completed successfully.',
+        },
+      });
+
+      return task;
+    });
+  }
+
+  failExecution(input: {
+    task: ScheduleTask;
+    executionId: string;
+    correlationId: string;
+    errorCode: string;
+    errorMessage: string;
+  }) {
+    return this.prisma.$transaction(async (tx) => {
+      const nextRetryCount = input.task.retryCount + 1;
+      const shouldRetry = nextRetryCount <= input.task.maxRetry;
+      const nextStatus = shouldRetry ? TaskStatus.RETRYING : TaskStatus.FAILED;
+      const retryDelayMs = Math.min(60_000 * nextRetryCount, 300_000);
+
+      await tx.taskExecution.update({
+        where: { id: input.executionId },
+        data: {
+          status: ExecutionStatus.FAILED,
+          finishedAt: new Date(),
+          errorCode: input.errorCode,
+          errorMessage: input.errorMessage,
+        },
+      });
+
+      const task = await tx.scheduleTask.update({
+        where: { id: input.task.id },
+        data: {
+          status: nextStatus,
+          retryCount: nextRetryCount,
+          scheduleAt: shouldRetry
+            ? new Date(Date.now() + retryDelayMs)
+            : undefined,
+        },
+      });
+
+      await tx.taskLog.create({
+        data: {
+          taskId: input.task.id,
+          executionId: input.executionId,
+          correlationId: input.correlationId,
+          level: shouldRetry ? TaskLogLevel.WARN : TaskLogLevel.ERROR,
+          message: shouldRetry
+            ? `Task execution failed; retry ${nextRetryCount}/${input.task.maxRetry} scheduled.`
+            : 'Task execution failed; max retry reached.',
+        },
+      });
+
+      return task;
+    });
+  }
+
+  delete(id: string) {
+    return this.prisma.scheduleTask.delete({
+      where: { id },
+    });
+  }
+}

@@ -1,0 +1,96 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model ScheduleTask {
+  id             String          @id @default(uuid())
+  type           TaskType
+  status         TaskStatus      @default(PENDING)
+  payload        Json
+  scheduleAt     DateTime?       @map("schedule_at")
+  cronExpr       String?         @map("cron_expr")
+  idempotencyKey String?         @unique @map("idempotency_key")
+  retryCount     Int             @default(0) @map("retry_count")
+  maxRetry       Int             @default(3) @map("max_retry")
+  timeoutSeconds Int             @default(300) @map("timeout_seconds")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+  executions     TaskExecution[]
+  logs           TaskLog[]
+
+  @@index([status])
+  @@index([scheduleAt])
+  @@index([idempotencyKey])
+  @@map("schedule_tasks")
+}
+
+model TaskExecution {
+  id           String          @id @default(uuid())
+  taskId       String          @map("task_id")
+  status       ExecutionStatus @default(PENDING)
+  startedAt    DateTime?       @map("started_at")
+  finishedAt   DateTime?       @map("finished_at")
+  errorCode    String?         @map("error_code")
+  errorMessage String?         @map("error_message")
+  result       Json?
+  task         ScheduleTask    @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  logs         TaskLog[]
+
+  @@index([taskId])
+  @@index([status])
+  @@map("task_executions")
+}
+
+model TaskLog {
+  id            String         @id @default(uuid())
+  taskId        String         @map("task_id")
+  executionId   String?        @map("execution_id")
+  correlationId String?        @map("correlation_id")
+  message       String
+  level         TaskLogLevel   @default(INFO)
+  createdAt     DateTime       @default(now()) @map("created_at")
+  task          ScheduleTask   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  execution     TaskExecution? @relation(fields: [executionId], references: [id], onDelete: SetNull)
+
+  @@index([taskId])
+  @@index([executionId])
+  @@index([correlationId])
+  @@map("task_logs")
+}
+
+enum TaskStatus {
+  PENDING
+  RUNNING
+  RETRYING
+  SUCCESS
+  FAILED
+  CANCELED
+}
+
+enum TaskType {
+  FILE_READ
+  FILE_IMPORT
+  FORM_FILL
+  EMAIL
+}
+
+enum ExecutionStatus {
+  PENDING
+  RUNNING
+  SUCCESS
+  FAILED
+  TIMED_OUT
+  CANCELED
+}
+
+enum TaskLogLevel {
+  DEBUG
+  INFO
+  WARN
+  ERROR
+}
