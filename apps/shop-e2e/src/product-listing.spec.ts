@@ -84,9 +84,6 @@ test.describe('Product Listing Page', () => {
       { timeout: 5000 }
     );
 
-    // Additional wait to ensure DOM is fully updated
-    await page.waitForTimeout(500);
-
     // Verify no "Out of Stock" badges are visible
     const outOfStockBadges = page.locator('text="Out of Stock"');
     const count = await outOfStockBadges.count();
@@ -130,12 +127,10 @@ test.describe('Product Listing Page', () => {
     const text = await resultsInfo.textContent();
     const match = text?.match(/Showing (\d+) of (\d+)/);
 
-    if (!match) {
-      return;
-    }
+    expect(match).not.toBeNull();
 
-    const showing = parseInt(match[1]);
-    const total = parseInt(match[2]);
+    const showing = parseInt(match?.[1] ?? '0');
+    const total = parseInt(match?.[2] ?? '0');
 
     // Verify we're showing reasonable numbers
     expect(showing).toBeGreaterThan(0);

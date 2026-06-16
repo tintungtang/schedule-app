@@ -1,0 +1,38 @@
+.status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  padding: 0 0.625rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.pending,
+.retrying {
+  color: #7c2d12;
+  background: #ffedd5;
+}
+
+.running {
+  color: #075985;
+  background: #e0f2fe;
+}
+
+.success {
+  color: #166534;
+  background: #dcfce7;
+}
+
+.failed {
+  color: #991b1b;
+  background: #fee2e2;
+}
+
+.canceled {
+  color: #475569;
+  background: #e2e8f0;
+}

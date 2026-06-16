@@ -1,0 +1,34 @@
+<header class="page-header">
+  <div>
+    <p>Operations Overview</p>
+    <h1>Dashboard</h1>
+  </div>
+  <a routerLink="/schedules" class="primary-action">View schedules</a>
+</header>
+
+<section class="metrics" aria-label="Schedule task metrics">
+  <article>
+    <span>Total</span>
+    <strong>{{ schedules.totalTasks() }}</strong>
+  </article>
+  <article>
+    <span>Pending</span>
+    <strong>{{ schedules.pendingTasks() }}</strong>
+  </article>
+  <article>
+    <span>Running</span>
+    <strong>{{ schedules.runningTasks() }}</strong>
+  </article>
+  <article>
+    <span>Failed</span>
+    <strong>{{ schedules.failedTasks() }}</strong>
+  </article>
+</section>
+
+<section class="empty-state">
+  <h2>Schedule Task Management</h2>
+  <p>
+    Monitor queued work, inspect execution state, and cancel pending jobs from
+    one responsive workspace.
+  </p>
+</section>

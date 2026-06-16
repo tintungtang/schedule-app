@@ -1,0 +1,43 @@
+import { Route } from '@angular/router';
+import { appReadyGuard } from './guards/app-ready.guard';
+import { AppLayout } from './layouts/app-layout';
+
+export const appRoutes: Route[] = [
+  {
+    path: '',
+    component: AppLayout,
+    canActivate: [appReadyGuard],
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        redirectTo: 'dashboard',
+      },
+      {
+        path: 'dashboard',
+        loadComponent: () =>
+          import('./features/dashboard/dashboard-page').then(
+            (m) => m.DashboardPage,
+          ),
+      },
+      {
+        path: 'schedules',
+        loadChildren: () =>
+          import('./features/schedules/schedules.routes').then(
+            (m) => m.scheduleRoutes,
+          ),
+      },
+      {
+        path: 'settings',
+        loadComponent: () =>
+          import('./features/settings/settings-page').then(
+            (m) => m.SettingsPage,
+          ),
+      },
+    ],
+  },
+  {
+    path: '**',
+    redirectTo: 'dashboard',
+  },
+];

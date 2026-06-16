@@ -1,0 +1,43 @@
+<header class="page-header">
+  <div>
+    <p>Task Queue</p>
+    <h1>Schedules</h1>
+  </div>
+  <button type="button">Create task</button>
+</header>
+
+@if (schedules.error()) {
+<p class="message error">{{ schedules.error() }}</p>
+} @if (schedules.loading()) {
+<p class="message">Loading schedules...</p>
+} @else if (schedules.tasks().length === 0) {
+<section class="empty-state">
+  <h2>No scheduled tasks yet</h2>
+  <p>Created and pushed tasks will appear here.</p>
+</section>
+} @else {
+<section class="table-wrap" aria-label="Schedule tasks">
+  <table>
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Status</th>
+        <th>Schedule</th>
+        <th>Retries</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (task of schedules.tasks(); track task.id) {
+      <tr>
+        <td>{{ task.type }}</td>
+        <td><app-status-badge [status]="task.status"></app-status-badge></td>
+        <td>{{ task.scheduleAt || task.cronExpr || 'Immediate' }}</td>
+        <td>{{ task.retryCount }} / {{ task.maxRetry }}</td>
+        <td><a [routerLink]="task.id">Details</a></td>
+      </tr>
+      }
+    </tbody>
+  </table>
+</section>
+}

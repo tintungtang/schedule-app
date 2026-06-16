@@ -1,0 +1,18 @@
+<header class="page-header">
+  <div>
+    <p>Application</p>
+    <h1>Settings</h1>
+  </div>
+</header>
+
+<section class="settings-panel">
+  <label>
+    <span>API Base URL</span>
+    <input type="text" [value]="apiBaseUrl()" readonly />
+  </label>
+
+  <label>
+    <span>Refresh Interval</span>
+    <input type="number" [value]="refreshIntervalSeconds()" readonly />
+  </label>
+</section>

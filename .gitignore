@@ -54,3 +54,5 @@ vitest.config.*.timestamp*
 .nx/self-healing
 .nx/*
 .idea/*
+
+__screenshots__/
