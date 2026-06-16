@@ -1,0 +1,19 @@
+<header class="topbar">
+  <button
+    [attr.aria-expanded]="isMobileMenuOpen()"
+    aria-controls="app-sidebar"
+    aria-label="Toggle navigation menu"
+    class="menu-button"
+    type="button"
+    (click)="menuToggle.emit()"
+  >
+    <span></span>
+    <span></span>
+    <span></span>
+  </button>
+
+  <div>
+    <span>Schedule Task Management</span>
+    <strong>Operations Console</strong>
+  </div>
+</header>

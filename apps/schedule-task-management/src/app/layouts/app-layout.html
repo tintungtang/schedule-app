@@ -1,27 +1,24 @@
 <div class="app-shell">
-  <aside class="sidebar">
-    <a class="brand" routerLink="/dashboard">
-      <span class="brand-mark">ST</span>
-      <span>
-        <strong>Schedule Tasks</strong>
-        <small>Management System</small>
-      </span>
-    </a>
+  <app-sidebar
+    [isOpen]="isMobileMenuOpen()"
+    [navItems]="navItems"
+    (navigate)="closeMobileMenu()"
+  ></app-sidebar>
 
-    <nav aria-label="Primary navigation">
-      @for (item of navItems; track item.path) {
-      <a
-        [routerLink]="item.path"
-        routerLinkActive="active"
-        [routerLinkActiveOptions]="{ exact: item.path === '/dashboard' }"
-      >
-        {{ item.label }}
-      </a>
-      }
-    </nav>
-  </aside>
+  @if (isMobileMenuOpen()) {
+    <button
+      aria-label="Close navigation menu"
+      class="sidebar-backdrop"
+      type="button"
+      (click)="closeMobileMenu()"
+    ></button>
+  }
 
-  <main class="content">
-    <router-outlet></router-outlet>
-  </main>
+  <section class="workspace">
+    <app-header
+      [isMobileMenuOpen]="isMobileMenuOpen()"
+      (menuToggle)="toggleMobileMenu()"
+    ></app-header>
+    <app-page-container></app-page-container>
+  </section>
 </div>

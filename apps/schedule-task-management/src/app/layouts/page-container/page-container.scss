@@ -1,0 +1,10 @@
+.content {
+  min-width: 0;
+  padding: 1.5rem;
+}
+
+@media (max-width: 760px) {
+  .content {
+    padding: 1rem;
+  }
+}

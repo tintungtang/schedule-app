@@ -1,11 +1,11 @@
 import { Route } from '@angular/router';
 import { appReadyGuard } from './guards/app-ready.guard';
-import { AppLayout } from './layouts/app-layout';
+import { AppLayoutComponent } from './layouts/app-layout';
 
 export const appRoutes: Route[] = [
   {
     path: '',
-    component: AppLayout,
+    component: AppLayoutComponent,
     canActivate: [appReadyGuard],
     children: [
       {
@@ -25,6 +25,13 @@ export const appRoutes: Route[] = [
         loadChildren: () =>
           import('./features/schedules/schedules.routes').then(
             (m) => m.scheduleRoutes,
+          ),
+      },
+      {
+        path: 'task-executions',
+        loadComponent: () =>
+          import('./features/task-executions/task-executions-page').then(
+            (m) => m.TaskExecutionsPage,
           ),
       },
       {
