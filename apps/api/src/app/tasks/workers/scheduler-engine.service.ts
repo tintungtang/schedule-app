@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ExecutionStatus, Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 
@@ -11,7 +11,9 @@ export class SchedulerEngineService {
   private readonly batchSize = 10;
 
   constructor(
+    @Inject(ScheduleTaskRepository)
     private readonly scheduleTaskRepository: ScheduleTaskRepository,
+    @Inject(TaskHandlerRegistry)
     private readonly taskHandlerRegistry: TaskHandlerRegistry,
   ) {}
 

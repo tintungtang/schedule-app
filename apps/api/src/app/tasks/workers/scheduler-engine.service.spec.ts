@@ -106,6 +106,38 @@ describe('SchedulerEngineService', () => {
     );
     expect(repository.completeExecution).not.toHaveBeenCalled();
   });
+
+  it('records failed executions through the retry failure path', async () => {
+    const task = createTask({ retryCount: 0, maxRetry: 2 });
+    const repository = createRepositoryMock([
+      {
+        task,
+        executionId: 'execution-id',
+        correlationId: 'correlation-id',
+      },
+    ]);
+    const registry = createRegistryMock(
+      vi.fn().mockRejectedValue(new Error('temporary failure')),
+    );
+    const scheduler = new SchedulerEngineService(
+      repository as unknown as ScheduleTaskRepository,
+      registry as unknown as TaskHandlerRegistry,
+    );
+
+    await scheduler.runDueTasks();
+
+    expect(repository.failExecution).toHaveBeenCalledWith(
+      expect.objectContaining({
+        task,
+        executionId: 'execution-id',
+        correlationId: 'correlation-id',
+        errorCode: 'Error',
+        errorMessage: 'temporary failure',
+        executionStatus: ExecutionStatus.FAILED,
+      }),
+    );
+    expect(repository.completeExecution).not.toHaveBeenCalled();
+  });
 });
 
 function createRepositoryMock(

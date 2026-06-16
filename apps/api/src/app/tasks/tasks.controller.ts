@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   HttpCode,
+  Inject,
   Param,
   Patch,
   Post,
@@ -28,7 +29,9 @@ import { TasksService } from './tasks.service';
 @ApiExtraModels(ApiResponseDto, ScheduleTaskResponseDto)
 @Controller('schedules')
 export class TasksController {
-  constructor(private readonly tasksService: TasksService) {}
+  constructor(
+    @Inject(TasksService) private readonly tasksService: TasksService,
+  ) {}
 
   @Post()
   @ApiBody({ type: CreateScheduleTaskDto })

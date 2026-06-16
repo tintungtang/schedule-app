@@ -109,17 +109,20 @@ describe('task handlers', () => {
     it('fills placeholders from data', async () => {
       const result = await new FormFillTaskHandler().execute(
         createTask(TaskType.FORM_FILL, {
-          template: 'Hello {{name}}, your order is {{ orderId }}',
+          template:
+            'Hello {{name}}, your order is {{ orderId }}. Paid: {{ paid }}. Count: {{ count }}.',
           data: {
             name: 'Tin',
             orderId: 'ORD001',
+            paid: true,
+            count: 2,
           },
         }),
         context,
       );
 
       expect(result.result).toEqual({
-        output: 'Hello Tin, your order is ORD001',
+        output: 'Hello Tin, your order is ORD001. Paid: true. Count: 2.',
       });
     });
 
@@ -133,6 +136,18 @@ describe('task handlers', () => {
           context,
         ),
       ).rejects.toThrow('data is missing "name"');
+    });
+
+    it('rejects object placeholder values', async () => {
+      await expect(
+        new FormFillTaskHandler().execute(
+          createTask(TaskType.FORM_FILL, {
+            template: 'Hello {{name}}',
+            data: { name: { first: 'Tin' } },
+          }),
+          context,
+        ),
+      ).rejects.toThrow('data.name must be a string, number, or boolean');
     });
   });
 

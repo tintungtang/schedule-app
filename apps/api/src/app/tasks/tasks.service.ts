@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -14,6 +15,7 @@ import { ScheduleTaskRepository } from './repositories/schedule-task.repository'
 @Injectable()
 export class TasksService {
   constructor(
+    @Inject(ScheduleTaskRepository)
     private readonly scheduleTaskRepository: ScheduleTaskRepository,
   ) {}
 
