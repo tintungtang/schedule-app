@@ -30,6 +30,9 @@ export class ScheduleTaskResponseDto {
   maxRetry!: number;
 
   @ApiProperty()
+  retryDelaySeconds!: number;
+
+  @ApiProperty()
   timeoutSeconds!: number;
 
   @ApiProperty()

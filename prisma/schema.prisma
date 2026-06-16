@@ -8,20 +8,21 @@ datasource db {
 }
 
 model ScheduleTask {
-  id             String          @id @default(uuid())
-  type           TaskType
-  status         TaskStatus      @default(PENDING)
-  payload        Json
-  scheduleAt     DateTime?       @map("schedule_at")
-  cronExpr       String?         @map("cron_expr")
-  idempotencyKey String?         @unique @map("idempotency_key")
-  retryCount     Int             @default(0) @map("retry_count")
-  maxRetry       Int             @default(3) @map("max_retry")
-  timeoutSeconds Int             @default(300) @map("timeout_seconds")
-  createdAt      DateTime        @default(now()) @map("created_at")
-  updatedAt      DateTime        @updatedAt @map("updated_at")
-  executions     TaskExecution[]
-  logs           TaskLog[]
+  id                String          @id @default(uuid())
+  type              TaskType
+  status            TaskStatus      @default(PENDING)
+  payload           Json
+  scheduleAt        DateTime?       @map("schedule_at")
+  cronExpr          String?         @map("cron_expr")
+  idempotencyKey    String?         @unique @map("idempotency_key")
+  retryCount        Int             @default(0) @map("retry_count")
+  maxRetry          Int             @default(3) @map("max_retry")
+  retryDelaySeconds Int             @default(60) @map("retry_delay_seconds")
+  timeoutSeconds    Int             @default(300) @map("timeout_seconds")
+  createdAt         DateTime        @default(now()) @map("created_at")
+  updatedAt         DateTime        @updatedAt @map("updated_at")
+  executions        TaskExecution[]
+  logs              TaskLog[]
 
   @@index([status])
   @@index([scheduleAt])

@@ -54,14 +54,12 @@ export class TasksService {
   async cancel(id: string) {
     const task = await this.findOne(id);
 
-    if (task.status === TaskStatus.CANCELED) {
-      return task;
-    }
+    const cancelableStatuses: TaskStatus[] = [
+      TaskStatus.PENDING,
+      TaskStatus.RETRYING,
+    ];
 
-    if (
-      task.status === TaskStatus.SUCCESS ||
-      task.status === TaskStatus.FAILED
-    ) {
+    if (!cancelableStatuses.includes(task.status)) {
       throw new ConflictException(
         `Schedule task ${id} cannot be canceled from ${task.status}.`,
       );

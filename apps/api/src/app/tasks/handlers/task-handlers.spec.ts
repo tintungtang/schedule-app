@@ -26,6 +26,7 @@ function createTask(type: TaskType, payload: unknown): ScheduleTask {
     idempotencyKey: null,
     retryCount: 0,
     maxRetry: 3,
+    retryDelaySeconds: 60,
     timeoutSeconds: 300,
     createdAt: now,
     updatedAt: now,

@@ -29,6 +29,7 @@ export class ScheduleTaskRepository {
         cronExpr: 'cronExpr' in data ? data.cronExpr : undefined,
         idempotencyKey: data.idempotencyKey,
         maxRetry: data.maxRetry,
+        retryDelaySeconds: data.retryDelaySeconds,
         timeoutSeconds: data.timeoutSeconds,
         status: TaskStatus.PENDING,
       },
@@ -57,7 +58,7 @@ export class ScheduleTaskRepository {
     return this.prisma.scheduleTask.findMany({
       where: {
         status: {
-          in: [TaskStatus.PENDING, TaskStatus.RETRYING],
+          in: [TaskStatus.PENDING],
         },
         scheduleAt: {
           lte: now,
@@ -67,12 +68,26 @@ export class ScheduleTaskRepository {
     });
   }
 
+  async promoteDueRetryingTasks(now = new Date()) {
+    return this.prisma.scheduleTask.updateMany({
+      where: {
+        status: TaskStatus.RETRYING,
+        scheduleAt: {
+          lte: now,
+        },
+      },
+      data: {
+        status: TaskStatus.PENDING,
+      },
+    });
+  }
+
   claimDueTasks(limit: number) {
     return this.prisma.$transaction(async (tx) => {
       const lockedRows = await tx.$queryRaw<{ id: string }[]>`
         SELECT id
         FROM schedule_tasks
-        WHERE status IN ('PENDING'::"TaskStatus", 'RETRYING'::"TaskStatus")
+        WHERE status = 'PENDING'::"TaskStatus"
           AND schedule_at <= NOW()
         ORDER BY schedule_at ASC, created_at ASC
         LIMIT ${limit}
@@ -125,6 +140,7 @@ export class ScheduleTaskRepository {
       idempotencyKey: data.idempotencyKey,
       retryCount: data.retryCount,
       maxRetry: data.maxRetry,
+      retryDelaySeconds: data.retryDelaySeconds,
       timeoutSeconds: data.timeoutSeconds,
     };
 
@@ -180,17 +196,18 @@ export class ScheduleTaskRepository {
     correlationId: string;
     errorCode: string;
     errorMessage: string;
+    executionStatus?: ExecutionStatus;
   }) {
     return this.prisma.$transaction(async (tx) => {
       const nextRetryCount = input.task.retryCount + 1;
-      const shouldRetry = nextRetryCount <= input.task.maxRetry;
+      const shouldRetry = input.task.retryCount < input.task.maxRetry;
       const nextStatus = shouldRetry ? TaskStatus.RETRYING : TaskStatus.FAILED;
-      const retryDelayMs = Math.min(60_000 * nextRetryCount, 300_000);
+      const retryDelayMs = input.task.retryDelaySeconds * 1000;
 
       await tx.taskExecution.update({
         where: { id: input.executionId },
         data: {
-          status: ExecutionStatus.FAILED,
+          status: input.executionStatus ?? ExecutionStatus.FAILED,
           finishedAt: new Date(),
           errorCode: input.errorCode,
           errorMessage: input.errorMessage,

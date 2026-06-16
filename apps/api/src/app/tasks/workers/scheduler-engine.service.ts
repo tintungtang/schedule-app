@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { ExecutionStatus, Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 
 import { TaskHandlerRegistry } from '../handlers/task-handler.registry';
@@ -22,6 +22,7 @@ export class SchedulerEngineService {
     >;
 
     try {
+      await this.scheduleTaskRepository.promoteDueRetryingTasks();
       claimedTasks = await this.scheduleTaskRepository.claimDueTasks(
         this.batchSize,
       );
@@ -67,10 +68,13 @@ export class SchedulerEngineService {
         correlationId,
       });
       const handler = this.taskHandlerRegistry.get(task.type);
-      const { result } = await handler.execute(task, {
-        executionId,
-        correlationId,
-      });
+      const { result } = await this.withTimeout(
+        handler.execute(task, {
+          executionId,
+          correlationId,
+        }),
+        task.timeoutSeconds,
+      );
 
       await this.scheduleTaskRepository.completeExecution({
         taskId: task.id,
@@ -105,6 +109,10 @@ export class SchedulerEngineService {
           correlationId,
           errorCode: error instanceof Error ? error.name : 'TaskExecutionError',
           errorMessage,
+          executionStatus:
+            error instanceof TaskTimeoutError
+              ? ExecutionStatus.TIMED_OUT
+              : ExecutionStatus.FAILED,
         });
       } catch (failurePersistenceError) {
         this.logger.error({
@@ -126,5 +134,26 @@ export class SchedulerEngineService {
     return error instanceof Error
       ? error.message
       : 'Unknown task execution error';
+  }
+
+  private withTimeout<T>(promise: Promise<T>, timeoutSeconds: number) {
+    let timeout: NodeJS.Timeout;
+
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      timeout = setTimeout(() => {
+        reject(new TaskTimeoutError(timeoutSeconds));
+      }, timeoutSeconds * 1000);
+    });
+
+    return Promise.race([promise, timeoutPromise]).finally(() => {
+      clearTimeout(timeout);
+    });
+  }
+}
+
+class TaskTimeoutError extends Error {
+  constructor(timeoutSeconds: number) {
+    super(`Task execution exceeded timeout of ${timeoutSeconds} seconds.`);
+    this.name = 'TaskTimeoutError';
   }
 }

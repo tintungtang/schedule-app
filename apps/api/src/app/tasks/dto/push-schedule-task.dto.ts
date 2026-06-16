@@ -32,6 +32,13 @@ export class PushScheduleTaskDto {
   @Min(0)
   maxRetry?: number;
 
+  @ApiPropertyOptional({ default: 60 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(86400)
+  retryDelaySeconds?: number;
+
   @ApiPropertyOptional({ default: 300 })
   @IsOptional()
   @IsInt()
