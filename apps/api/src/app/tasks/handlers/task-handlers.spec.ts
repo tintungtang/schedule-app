@@ -3,6 +3,16 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
+const { sendMailMock } = vi.hoisted(() => ({
+  sendMailMock: vi.fn(),
+}));
+
+vi.mock('nodemailer', () => ({
+  createTransport: vi.fn(() => ({
+    sendMail: sendMailMock,
+  })),
+}));
+
 import { EmailTaskHandler } from './email-task.handler';
 import { FileImportTaskHandler } from './file-import-task.handler';
 import { FileReadTaskHandler } from './file-read-task.handler';
@@ -38,6 +48,7 @@ describe('task handlers', () => {
 
   beforeEach(async () => {
     tempDir = join(tmpdir(), `schedule-task-handlers-${Date.now()}`);
+    sendMailMock.mockResolvedValue({ messageId: 'message-id' });
     await mkdir(tempDir, { recursive: true });
   });
 
@@ -152,8 +163,10 @@ describe('task handlers', () => {
   });
 
   describe('EmailTaskHandler', () => {
-    it('validates and simulates sending email', async () => {
-      const result = await new EmailTaskHandler().execute(
+    it('validates and sends email through SMTP', async () => {
+      const result = await new EmailTaskHandler({
+        get: (_key: string, fallback?: string) => fallback,
+      } as never).execute(
         createTask(TaskType.EMAIL, {
           to: ['test@example.com'],
           subject: 'Scheduled email',
@@ -165,12 +178,25 @@ describe('task handlers', () => {
       expect(result.result).toEqual({
         sent: true,
         recipients: ['test@example.com'],
+        messageId: 'message-id',
+      });
+      expect(sendMailMock).toHaveBeenCalledWith({
+        from: 'noreply@schedule-app.local',
+        to: ['test@example.com'],
+        subject: 'Scheduled email',
+        text: 'Hello',
+        headers: {
+          'X-Correlation-Id': 'correlation-id',
+          'X-Task-Execution-Id': 'execution-id',
+        },
       });
     });
 
     it('validates recipients', async () => {
       await expect(
-        new EmailTaskHandler().execute(
+        new EmailTaskHandler({
+          get: (_key: string, fallback?: string) => fallback,
+        } as never).execute(
           createTask(TaskType.EMAIL, {
             to: ['not-an-email'],
             subject: 'Scheduled email',

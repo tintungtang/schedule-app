@@ -49,7 +49,7 @@ npm exec nx serve api
 ```
 
 The API starts on `http://localhost:3333/api` by default. Swagger is available
-at `http://localhost:3333/docs`. The API reads database settings from
+at `http://localhost:3333/api/docs`. The API reads database settings from
 individual `DATABASE_*` environment variables and builds its PostgreSQL
 connection string at startup.
 
@@ -70,7 +70,7 @@ npm run compose:dev:down
 Stop PostgreSQL and remove local data:
 
 ```bash
-docker-compose -f docker-compose.dev.yml down -v
+docker compose -f docker-compose.dev.yml down -v
 ```
 
 The development database uses a Docker volume named `postgres_data`, so data
@@ -108,18 +108,40 @@ DATABASE_PASSWORD=scheduler
 ## Docker Compose
 
 ```bash
-cp .env.example .env
-docker-compose up --build
+docker compose up --build
 ```
 
 Compose starts:
 
-- `app`: API on `http://localhost:3333/api`
+- `web`: Angular frontend on `http://localhost` and `http://localhost:4200`
+- `api`: Backend API on `http://localhost:3000`
 - `postgres`: PostgreSQL on `localhost:5432`
 - `mailhog`: SMTP on `localhost:1025`, UI on `http://localhost:8025`
 
-The API container waits for PostgreSQL, applies Prisma migrations, and then
-starts the server.
+Stop the system:
+
+```bash
+docker compose down
+```
+
+Stop the system and remove persisted PostgreSQL data:
+
+```bash
+docker compose down -v
+```
+
+Useful URLs:
+
+- Frontend: `http://localhost` or `http://localhost:4200`
+- Backend API: `http://localhost:3000`
+- Swagger: `http://localhost:3000/api/docs`
+- Mailhog UI: `http://localhost:8025`
+
+The API container waits for PostgreSQL to become healthy, applies Prisma
+migrations, and then starts the server. PostgreSQL data is stored in the
+`postgres_data` Docker volume and persists across container restarts. The
+frontend serves the production Angular build with nginx and proxies `/api` to
+the backend service inside the Compose network.
 
 ## API
 
@@ -127,7 +149,7 @@ Health:
 
 - `GET /health`
 - `GET /ready`
-- `GET /docs`
+- `GET /api/docs`
 
 Schedules:
 

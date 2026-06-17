@@ -1,4 +1,5 @@
 import { INestApplication, Module, ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import {
   ExecutionStatus,
@@ -697,6 +698,12 @@ type CreateLike = {
     FileImportTaskHandler,
     FormFillTaskHandler,
     EmailTaskHandler,
+    {
+      provide: ConfigService,
+      useValue: {
+        get: (_key: string, fallback?: string) => fallback,
+      },
+    },
     {
       provide: TaskHandlerRegistry,
       useFactory: (

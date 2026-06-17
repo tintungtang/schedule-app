@@ -7,20 +7,20 @@ NestJS API for creating and executing schedule tasks.
 ```bash
 npm install
 cp .env.example .env
-docker-compose up -d postgres mailhog
+docker compose up -d postgres mailhog
 npx prisma generate
 npx prisma migrate deploy
 npx nx serve api
 ```
 
 The API listens on `http://localhost:3333/api`. Swagger is served at
-`http://localhost:3333/docs`.
+`http://localhost:3333/api/docs`.
 
 ## Endpoints
 
 - `GET /health`
 - `GET /ready`
-- `GET /docs`
+- `GET /api/docs`
 - `POST /api/schedules`
 - `POST /api/schedules/push`
 - `GET /api/schedules`
@@ -39,9 +39,9 @@ npx nx run api:lint
 ## Docker Compose
 
 ```bash
-cp .env.example .env
-docker-compose up --build
+docker compose up --build
 ```
 
-The API container waits for PostgreSQL, applies Prisma migrations, and starts
-the built Nest server.
+The root Compose stack starts PostgreSQL, Mailhog, the API, and the Angular
+frontend. The API container waits for PostgreSQL, applies Prisma migrations,
+and starts the built Nest server on `http://localhost:3000`.

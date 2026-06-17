@@ -1,5 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { ScheduleTask, TaskType } from '@prisma/client';
+import { createTransport } from 'nodemailer';
 
 import {
   TaskHandler,
@@ -18,20 +20,51 @@ export class EmailTaskHandler implements TaskHandler {
   readonly type = TaskType.EMAIL;
   private readonly emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+  constructor(@Inject(ConfigService) private readonly config: ConfigService) {}
+
   async execute(
     task: ScheduleTask,
     context: TaskHandlerContext,
   ): Promise<TaskHandlerResult> {
-    void context;
-
     const payload = this.validatePayload(task.payload);
+    const transport = createTransport({
+      host: this.config.get<string>('MAIL_HOST', 'localhost'),
+      port: this.resolveMailPort(),
+      secure: false,
+    });
+    const info = await transport.sendMail({
+      from: this.config.get<string>(
+        'MAIL_FROM',
+        this.config.get<string>('SMTP_FROM', 'noreply@schedule-app.local'),
+      ),
+      to: payload.to,
+      subject: payload.subject,
+      text: payload.body,
+      headers: {
+        'X-Correlation-Id': context.correlationId,
+        'X-Task-Execution-Id': context.executionId,
+      },
+    });
 
     return {
       result: {
         sent: true,
         recipients: payload.to,
+        messageId: info.messageId,
       },
     };
+  }
+
+  private resolveMailPort(): number {
+    const configuredPort =
+      this.config.get<string>('MAIL_PORT') ?? this.config.get<string>('SMTP_PORT');
+    const port = configuredPort === undefined ? 1025 : Number(configuredPort);
+
+    if (!Number.isInteger(port) || port <= 0 || port > 65535) {
+      throw new Error('MAIL_PORT or SMTP_PORT must be a valid TCP port number.');
+    }
+
+    return port;
   }
 
   private validatePayload(payload: unknown): EmailPayload {
