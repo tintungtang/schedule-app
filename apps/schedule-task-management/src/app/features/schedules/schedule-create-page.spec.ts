@@ -1,13 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
 
 import {
   ScheduleTask,
   TaskStatus,
   TaskType,
 } from '../../models/schedule-task.model';
-import { ScheduleService } from '../../services/schedule.service';
+import { ScheduleStore } from '../../services/schedule.store';
 import { ScheduleCreatePage } from './schedule-create-page';
 
 describe('ScheduleCreatePage', () => {
@@ -29,18 +28,18 @@ describe('ScheduleCreatePage', () => {
     updatedAt: '2026-06-17T00:00:00.000Z',
   };
 
-  const scheduleService = {
-    createSchedule: vi.fn(() => of(task)),
+  const scheduleStore = {
+    createTask: vi.fn(() => Promise.resolve(task)),
   };
 
   beforeEach(async () => {
-    scheduleService.createSchedule.mockClear();
+    scheduleStore.createTask.mockClear();
 
     await TestBed.configureTestingModule({
       imports: [ScheduleCreatePage],
       providers: [
         provideRouter([]),
-        { provide: ScheduleService, useValue: scheduleService },
+        { provide: ScheduleStore, useValue: scheduleStore },
       ],
     }).compileComponents();
 
@@ -92,14 +91,14 @@ describe('ScheduleCreatePage', () => {
     expect(form.valid).toBe(true);
   });
 
-  it('submits a typed create request for the active task type', () => {
+  it('submits a typed create request for the active task type', async () => {
     const form = component['form'];
     form.controls.payload.setValue({ filePath: '/tmp/example.txt' });
     fixture.detectChanges();
 
-    component['submit']();
+    await component['submit']();
 
-    expect(scheduleService.createSchedule).toHaveBeenCalledWith({
+    expect(scheduleStore.createTask).toHaveBeenCalledWith({
       type: TaskType.FILE_READ,
       payload: { filePath: '/tmp/example.txt' },
       maxRetry: 3,

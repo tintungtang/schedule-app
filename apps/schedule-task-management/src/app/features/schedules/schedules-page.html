@@ -16,7 +16,7 @@
     <input
       type="search"
       placeholder="Task ID, cron, idempotency key"
-      [value]="search()"
+      [value]="filters().search"
       (input)="updateSearch($any($event.target).value)"
     />
   </label>
@@ -24,7 +24,7 @@
   <label>
     <span>Status</span>
     <select
-      [value]="status()"
+      [value]="filters().status"
       (change)="updateStatus($any($event.target).value)"
     >
       <option value="">All statuses</option>
@@ -36,7 +36,10 @@
 
   <label>
     <span>Type</span>
-    <select [value]="type()" (change)="updateType($any($event.target).value)">
+    <select
+      [value]="filters().type"
+      (change)="updateType($any($event.target).value)"
+    >
       <option value="">All types</option>
       @for (option of taskTypes; track option) {
       <option [value]="option">{{ option }}</option>
@@ -47,10 +50,10 @@
 
 <app-data-table
   [columns]="columns"
-  [rows]="schedules.tasks()"
+  [rows]="schedules.schedules()"
   [rowId]="taskId"
-  [sortBy]="sortBy() ?? null"
-  [sortDirection]="sortDirection() ?? 'asc'"
+  [sortBy]="filters().sortBy"
+  [sortDirection]="filters().sortDirection"
   [loading]="schedules.loading()"
   emptyTitle="No schedules match these filters"
   (sortChange)="updateSort($event)"
@@ -97,7 +100,7 @@
   <label>
     <span>Rows</span>
     <select
-      [value]="pageSize()"
+      [value]="filters().pageSize"
       (change)="updatePageSize($any($event.target).value)"
     >
       @for (option of pageSizeOptions; track option) {

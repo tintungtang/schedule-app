@@ -3,7 +3,7 @@ import { JsonPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { StatusBadge } from '../../shared/status-badge';
-import { ScheduleService } from '../../services/schedule.service';
+import { ScheduleStore } from '../../services/schedule.store';
 import { ConfirmationDialog } from '../../shared/confirmation-dialog';
 import {
   DataTable,
@@ -39,7 +39,7 @@ interface DetailTabItem {
 })
 export class ScheduleDetailPage {
   private readonly route = inject(ActivatedRoute);
-  protected readonly schedules = inject(ScheduleService);
+  protected readonly schedules = inject(ScheduleStore);
   private readonly notifications = inject(NotificationService);
   protected readonly task = computed(() => this.schedules.selectedTask());
   protected readonly activeTab = signal<DetailTab>('summary');
@@ -104,15 +104,14 @@ export class ScheduleDetailPage {
     }
 
     this.closeCancelDialog();
-    this.schedules.cancelSchedule(task.id).subscribe({
-      next: () =>
-        this.notifications.success(`Task ${task.id} was canceled.`),
-      error: () => {
+    void this.schedules
+      .cancelTask(task.id)
+      .then(() => this.notifications.success(`Task ${task.id} was canceled.`))
+      .catch(() => {
         const message = 'Unable to cancel schedule.';
         this.schedules.setError(message);
         this.notifications.error(message);
-      },
-    });
+      });
   }
 
   protected canCancel(task: ScheduleTask) {
@@ -175,8 +174,8 @@ export class ScheduleDetailPage {
   }
 
   private loadTask(id: string) {
-    this.schedules.loadSchedule(id).subscribe({
-      error: () => this.schedules.setError('Unable to load schedule.'),
-    });
+    void this.schedules
+      .loadTask(id)
+      .catch(() => this.schedules.setError('Unable to load schedule.'));
   }
 }

@@ -9,7 +9,7 @@ import {
   TaskType,
 } from '../models/schedule-task.model';
 import { ScheduleApiService } from './schedule-api.service';
-import { ScheduleService } from './schedule.service';
+import { ScheduleStore } from './schedule.store';
 
 function createTask(overrides: Partial<ScheduleTask> = {}): ScheduleTask {
   return {
@@ -30,7 +30,7 @@ function createTask(overrides: Partial<ScheduleTask> = {}): ScheduleTask {
   };
 }
 
-describe('ScheduleService', () => {
+describe('ScheduleStore', () => {
   const scheduleApi = {
     listSchedules: vi.fn(),
     cancelSchedule: vi.fn(),
@@ -45,8 +45,8 @@ describe('ScheduleService', () => {
     });
   });
 
-  it('optimistically marks a task canceled while the cancel request is pending', () => {
-    const service = TestBed.inject(ScheduleService);
+  it('optimistically marks a task canceled while the cancel request is pending', async () => {
+    const store = TestBed.inject(ScheduleStore);
     const task = createTask();
     const cancelResponse = new Subject<CancelScheduleResponse>();
 
@@ -55,26 +55,25 @@ describe('ScheduleService', () => {
     );
     scheduleApi.cancelSchedule.mockReturnValue(cancelResponse);
 
-    service
-      .loadSchedules({ page: 1, pageSize: 10, sortBy: 'scheduleAt' })
-      .subscribe();
-    service.cancelSchedule(task.id).subscribe();
+    await store.loadSchedules({ page: 1, pageSize: 10 });
+    const cancelPromise = store.cancelTask(task.id);
 
-    expect(service.tasks()[0].status).toBe(TaskStatus.CANCELED);
-    expect(service.isCanceling(task.id)).toBe(true);
+    expect(store.schedules()[0].status).toBe(TaskStatus.CANCELED);
+    expect(store.isCanceling(task.id)).toBe(true);
 
     cancelResponse.next({
       success: true,
       data: createTask({ status: TaskStatus.CANCELED }),
     });
     cancelResponse.complete();
+    await cancelPromise;
 
-    expect(service.tasks()[0].status).toBe(TaskStatus.CANCELED);
-    expect(service.isCanceling(task.id)).toBe(false);
+    expect(store.schedules()[0].status).toBe(TaskStatus.CANCELED);
+    expect(store.isCanceling(task.id)).toBe(false);
   });
 
-  it('rolls back the optimistic cancel when the request fails', () => {
-    const service = TestBed.inject(ScheduleService);
+  it('rolls back the optimistic cancel when the request fails', async () => {
+    const store = TestBed.inject(ScheduleStore);
     const task = createTask();
     const cancelResponse = new Subject<CancelScheduleResponse>();
 
@@ -83,16 +82,15 @@ describe('ScheduleService', () => {
     );
     scheduleApi.cancelSchedule.mockReturnValue(cancelResponse);
 
-    service
-      .loadSchedules({ page: 1, pageSize: 10, sortBy: 'scheduleAt' })
-      .subscribe();
-    service.cancelSchedule(task.id).subscribe({ error: () => undefined });
+    await store.loadSchedules({ page: 1, pageSize: 10 });
+    const cancelPromise = store.cancelTask(task.id).catch(() => undefined);
 
-    expect(service.tasks()[0].status).toBe(TaskStatus.CANCELED);
+    expect(store.schedules()[0].status).toBe(TaskStatus.CANCELED);
 
     cancelResponse.error(new Error('Nope'));
+    await cancelPromise;
 
-    expect(service.tasks()[0].status).toBe(TaskStatus.PENDING);
-    expect(service.isCanceling(task.id)).toBe(false);
+    expect(store.schedules()[0].status).toBe(TaskStatus.PENDING);
+    expect(store.isCanceling(task.id)).toBe(false);
   });
 });

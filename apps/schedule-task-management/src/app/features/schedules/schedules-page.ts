@@ -8,17 +8,15 @@ import {
   TableSortChange,
 } from '../../shared/data-table';
 import {
-  ListSchedulesRequest,
   ScheduleTask,
+  ScheduleTaskSortBy,
   TaskStatus,
   TaskType,
 } from '../../models/schedule-task.model';
-import { ScheduleService } from '../../services/schedule.service';
+import { ScheduleStore } from '../../services/schedule.store';
 import { StatusBadge } from '../../shared/status-badge';
 import { ConfirmationDialog } from '../../shared/confirmation-dialog';
 import { NotificationService } from '../../shared/notification.service';
-
-const DEFAULT_PAGE_SIZE = 10;
 
 @Component({
   imports: [
@@ -32,7 +30,7 @@ const DEFAULT_PAGE_SIZE = 10;
   styleUrl: './schedules-page.scss',
 })
 export class SchedulesPage {
-  protected readonly schedules = inject(ScheduleService);
+  protected readonly schedules = inject(ScheduleStore);
   private readonly notifications = inject(NotificationService);
   protected readonly taskStatuses = Object.values(TaskStatus).filter(
     (status) => status !== TaskStatus.CANCELLED,
@@ -49,21 +47,13 @@ export class SchedulesPage {
     { id: 'actions', label: 'Actions' },
   ];
 
-  protected readonly search = signal('');
-  protected readonly status = signal<TaskStatus | ''>('');
-  protected readonly type = signal<TaskType | ''>('');
-  protected readonly sortBy =
-    signal<ListSchedulesRequest['sortBy']>('scheduleAt');
-  protected readonly sortDirection =
-    signal<ListSchedulesRequest['sortDirection']>('asc');
-  protected readonly page = signal(1);
-  protected readonly pageSize = signal(DEFAULT_PAGE_SIZE);
+  protected readonly filters = this.schedules.filters;
   protected readonly taskPendingCancel = signal<ScheduleTask | null>(null);
 
   protected readonly pagination = computed(() => this.schedules.pagination());
-  protected readonly canGoPrevious = computed(() => this.page() > 1);
+  protected readonly canGoPrevious = computed(() => this.filters().page > 1);
   protected readonly canGoNext = computed(
-    () => this.page() < Math.max(this.pagination().totalPages, 1),
+    () => this.filters().page < Math.max(this.pagination().totalPages, 1),
   );
   protected readonly rangeStart = computed(() =>
     this.pagination().total === 0
@@ -77,69 +67,59 @@ export class SchedulesPage {
     ),
   );
 
-  private readonly request = computed<ListSchedulesRequest>(() => ({
-    page: this.page(),
-    pageSize: this.pageSize(),
-    search: this.search().trim() || undefined,
-    status: this.status() || undefined,
-    type: this.type() || undefined,
-    sortBy: this.sortBy(),
-    sortDirection: this.sortDirection(),
-  }));
-
   constructor() {
     effect((onCleanup) => {
-      const request = this.request();
-      const delay = request.search ? 300 : 0;
-      let subscription: { unsubscribe: () => void } | undefined;
+      const filters = this.filters();
+      const delay = filters.search ? 300 : 0;
+      let isStale = false;
       const timeoutId = window.setTimeout(() => {
-        subscription = this.schedules.loadSchedules(request).subscribe({
-          error: () => this.schedules.setError('Unable to load schedules.'),
+        void this.schedules.loadSchedules().catch(() => {
+          if (!isStale) {
+            this.schedules.setError('Unable to load schedules.');
+          }
         });
       }, delay);
 
       onCleanup(() => {
+        isStale = true;
         window.clearTimeout(timeoutId);
-        subscription?.unsubscribe();
       });
     });
   }
 
   protected updateSearch(value: string) {
-    this.search.set(value);
-    this.page.set(1);
+    this.schedules.updateFilters({ search: value, page: 1 });
   }
 
   protected updateStatus(value: string) {
-    this.status.set(value as TaskStatus | '');
-    this.page.set(1);
+    this.schedules.updateFilters({ status: value as TaskStatus | '', page: 1 });
   }
 
   protected updateType(value: string) {
-    this.type.set(value as TaskType | '');
-    this.page.set(1);
+    this.schedules.updateFilters({ type: value as TaskType | '', page: 1 });
   }
 
   protected updatePageSize(value: string) {
-    this.pageSize.set(Number(value));
-    this.page.set(1);
+    this.schedules.updateFilters({ pageSize: Number(value), page: 1 });
   }
 
   protected updateSort(sort: TableSortChange) {
-    this.sortBy.set(sort.sortBy as ListSchedulesRequest['sortBy']);
-    this.sortDirection.set(sort.sortDirection);
-    this.page.set(1);
+    this.schedules.updateFilters({
+      sortBy: sort.sortBy as ScheduleTaskSortBy,
+      sortDirection: sort.sortDirection,
+      page: 1,
+    });
   }
 
   protected previousPage() {
     if (this.canGoPrevious()) {
-      this.page.update((page) => page - 1);
+      this.schedules.updateFilters({ page: this.filters().page - 1 });
     }
   }
 
   protected nextPage() {
     if (this.canGoNext()) {
-      this.page.update((page) => page + 1);
+      this.schedules.updateFilters({ page: this.filters().page + 1 });
     }
   }
 
@@ -184,15 +164,14 @@ export class SchedulesPage {
     }
 
     this.closeCancelDialog();
-    this.schedules.cancelSchedule(task.id).subscribe({
-      next: () =>
-        this.notifications.success(`Task ${task.id} was canceled.`),
-      error: () => {
+    void this.schedules
+      .cancelTask(task.id)
+      .then(() => this.notifications.success(`Task ${task.id} was canceled.`))
+      .catch(() => {
         const message = 'Unable to cancel schedule.';
         this.schedules.setError(message);
         this.notifications.error(message);
-      },
-    });
+      });
   }
 
   protected canCancel(task: ScheduleTask) {

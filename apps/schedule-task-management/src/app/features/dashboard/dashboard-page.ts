@@ -1,7 +1,7 @@
 import { Component, computed, inject, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { ScheduleService } from '../../services/schedule.service';
+import { ScheduleStore } from '../../services/schedule.store';
 
 @Component({
   imports: [RouterLink],
@@ -9,7 +9,7 @@ import { ScheduleService } from '../../services/schedule.service';
   styleUrl: './dashboard-page.scss',
 })
 export class DashboardPage implements OnInit {
-  protected readonly schedules = inject(ScheduleService);
+  protected readonly schedules = inject(ScheduleStore);
   protected readonly dashboardCards = computed(() => [
     {
       label: 'Total',
@@ -48,8 +48,10 @@ export class DashboardPage implements OnInit {
   }
 
   protected loadDashboard() {
-    this.schedules.loadSchedules().subscribe({
-      error: () => this.schedules.setError('Unable to load dashboard metrics.'),
-    });
+    void this.schedules
+      .loadSchedules()
+      .catch(() =>
+        this.schedules.setError('Unable to load dashboard metrics.'),
+      );
   }
 }

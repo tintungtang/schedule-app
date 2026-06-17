@@ -10,14 +10,13 @@ import {
   Validators,
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
 
 import {
   ApiJsonObject,
   CreateScheduleTaskRequest,
   TaskType,
 } from '../../models/schedule-task.model';
-import { ScheduleService } from '../../services/schedule.service';
+import { ScheduleStore } from '../../services/schedule.store';
 import { EmailPayloadComponent } from './payload-forms/email-payload';
 import { FileImportPayloadComponent } from './payload-forms/file-import-payload';
 import { FileReadPayloadComponent } from './payload-forms/file-read-payload';
@@ -55,7 +54,7 @@ const DEFAULT_PAYLOADS: Record<TaskType, ApiJsonObject> = {
 })
 export class ScheduleCreatePage {
   private readonly router = inject(Router);
-  private readonly schedules = inject(ScheduleService);
+  private readonly schedules = inject(ScheduleStore);
 
   protected readonly taskTypes = Object.values(TaskType);
   protected readonly TaskType = TaskType;
@@ -111,7 +110,7 @@ export class ScheduleCreatePage {
       });
   }
 
-  protected submit() {
+  protected async submit() {
     this.submitError = null;
 
     if (this.form.invalid) {
@@ -120,18 +119,15 @@ export class ScheduleCreatePage {
     }
 
     this.submitting.setValue(true);
-    this.schedules
-      .createSchedule(this.toRequest())
-      .pipe(finalize(() => this.submitting.setValue(false)))
-      .subscribe({
-        next: (task) => {
-          void this.router.navigate(['/schedules', task?.id ?? '']);
-        },
-        error: () => {
-          this.submitError =
-            'Unable to create schedule. Check the form and try again.';
-        },
-      });
+    try {
+      const task = await this.schedules.createTask(this.toRequest());
+      void this.router.navigate(['/schedules', task?.id ?? '']);
+    } catch {
+      this.submitError =
+        'Unable to create schedule. Check the form and try again.';
+    } finally {
+      this.submitting.setValue(false);
+    }
   }
 
   protected errorFor(control: AbstractControl | null, label: string) {
