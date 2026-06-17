@@ -1,0 +1,14 @@
+<section class="toast-region" aria-label="Notifications" aria-live="polite">
+  @for (notification of notifications.notifications(); track notification.id) {
+  <article class="toast" [class]="notification.kind">
+    <p>{{ notification.message }}</p>
+    <button
+      type="button"
+      aria-label="Dismiss notification"
+      (click)="notifications.dismiss(notification.id)"
+    >
+      &times;
+    </button>
+  </article>
+  }
+</section>

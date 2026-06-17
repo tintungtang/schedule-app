@@ -80,10 +80,10 @@
       <a [routerLink]="task.id">View</a>
       <button
         type="button"
-        [disabled]="!canCancel(task)"
-        (click)="cancel(task)"
+        [disabled]="isCancelDisabled(task)"
+        (click)="requestCancel(task)"
       >
-        Cancel
+        {{ schedules.isCanceling(task.id) ? 'Canceling...' : 'Cancel' }}
       </button>
     </div>
   </ng-template>
@@ -121,3 +121,16 @@
     </button>
   </div>
 </footer>
+
+@if (taskPendingCancel(); as task) {
+<app-confirmation-dialog
+  [open]="true"
+  title="Cancel task"
+  [message]="'Cancel task ' + task.id + '?'"
+  confirmLabel="Cancel task"
+  cancelLabel="Keep task"
+  [danger]="true"
+  (confirmed)="confirmCancel()"
+  (cancelled)="closeCancelDialog()"
+></app-confirmation-dialog>
+}

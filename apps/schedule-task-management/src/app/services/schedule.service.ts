@@ -1,5 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { finalize, map, tap } from 'rxjs';
+import { catchError, finalize, map, tap, throwError } from 'rxjs';
 
 import {
   CreateScheduleTaskRequest,
@@ -23,12 +23,16 @@ export class ScheduleService {
     total: 0,
     totalPages: 0,
   });
+  private readonly cancelingTaskIdsSignal = signal<ReadonlySet<string>>(
+    new Set(),
+  );
   private readonly loadingSignal = signal(false);
   private readonly errorSignal = signal<string | null>(null);
 
   readonly tasks = this.tasksSignal.asReadonly();
   readonly selectedTask = this.selectedTaskSignal.asReadonly();
   readonly pagination = this.paginationSignal.asReadonly();
+  readonly cancelingTaskIds = this.cancelingTaskIdsSignal.asReadonly();
   readonly loading = this.loadingSignal.asReadonly();
   readonly error = this.errorSignal.asReadonly();
   readonly totalTasks = computed(() => this.tasksSignal().length);
@@ -100,8 +104,12 @@ export class ScheduleService {
   }
 
   cancelSchedule(id: string) {
-    this.loadingSignal.set(true);
     this.errorSignal.set(null);
+    this.markCanceling(id, true);
+
+    const previousTasks = this.tasksSignal();
+    const previousSelectedTask = this.selectedTaskSignal();
+    this.applyOptimisticCancel(id);
 
     return this.scheduleApi.cancelSchedule({ id }).pipe(
       map((response) => response.data),
@@ -115,12 +123,58 @@ export class ScheduleService {
           tasks.map((current) => (current.id === task.id ? task : current)),
         );
       }),
-      finalize(() => this.loadingSignal.set(false)),
+      catchError((error: unknown) => {
+        this.tasksSignal.set(previousTasks);
+        this.selectedTaskSignal.set(previousSelectedTask);
+
+        return throwError(() => error);
+      }),
+      finalize(() => this.markCanceling(id, false)),
     );
+  }
+
+  isCanceling(id: string) {
+    return this.cancelingTaskIdsSignal().has(id);
   }
 
   setError(message: string) {
     this.errorSignal.set(message);
+  }
+
+  private applyOptimisticCancel(id: string) {
+    const updateTask = (task: ScheduleTask) =>
+      task.id === id
+        ? {
+            ...task,
+            status: TaskStatus.CANCELED,
+            updatedAt: new Date().toISOString(),
+          }
+        : task;
+    const selectedTask = this.selectedTaskSignal();
+    const optimisticTask =
+      selectedTask?.id === id ? updateTask(selectedTask) : null;
+
+    this.tasksSignal.update((tasks) => tasks.map(updateTask));
+
+    if (optimisticTask) {
+      this.selectedTaskSignal.set(optimisticTask);
+    }
+
+    return optimisticTask;
+  }
+
+  private markCanceling(id: string, isCanceling: boolean) {
+    this.cancelingTaskIdsSignal.update((ids) => {
+      const nextIds = new Set(ids);
+
+      if (isCanceling) {
+        nextIds.add(id);
+      } else {
+        nextIds.delete(id);
+      }
+
+      return nextIds;
+    });
   }
 
   private countByStatus(status: TaskStatus) {

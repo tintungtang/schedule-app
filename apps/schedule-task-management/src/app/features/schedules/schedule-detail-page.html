@@ -82,16 +82,14 @@
     <pre>{{ selectedTask.payload | json }}</pre>
   </section>
 
-  @if (canCancel(selectedTask)) {
   <button
     class="danger-action"
     type="button"
-    [disabled]="schedules.loading()"
-    (click)="cancelTask(selectedTask.id)"
+    [disabled]="isCancelDisabled(selectedTask)"
+    (click)="requestCancelTask(selectedTask)"
   >
-    Cancel task
+    {{ schedules.isCanceling(selectedTask.id) ? 'Canceling...' : 'Cancel task' }}
   </button>
-  }
 </section>
 } @case ('executions') {
 <section aria-label="Execution History">
@@ -144,4 +142,17 @@
 } }
 } @else {
 <p class="message">Loading task detail...</p>
+}
+
+@if (task(); as selectedTask) {
+<app-confirmation-dialog
+  [open]="isCancelDialogOpen()"
+  title="Cancel task"
+  [message]="'Cancel task ' + selectedTask.id + '?'"
+  confirmLabel="Cancel task"
+  cancelLabel="Keep task"
+  [danger]="true"
+  (confirmed)="confirmCancelTask()"
+  (cancelled)="closeCancelDialog()"
+></app-confirmation-dialog>
 }

@@ -4,11 +4,13 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { StatusBadge } from '../../shared/status-badge';
 import { ScheduleService } from '../../services/schedule.service';
+import { ConfirmationDialog } from '../../shared/confirmation-dialog';
 import {
   DataTable,
   DataTableCellDirective,
   DataTableColumn,
 } from '../../shared/data-table';
+import { NotificationService } from '../../shared/notification.service';
 import {
   ScheduleTask,
   TaskExecution,
@@ -25,6 +27,7 @@ interface DetailTabItem {
 
 @Component({
   imports: [
+    ConfirmationDialog,
     DataTable,
     DataTableCellDirective,
     JsonPipe,
@@ -37,8 +40,10 @@ interface DetailTabItem {
 export class ScheduleDetailPage {
   private readonly route = inject(ActivatedRoute);
   protected readonly schedules = inject(ScheduleService);
+  private readonly notifications = inject(NotificationService);
   protected readonly task = computed(() => this.schedules.selectedTask());
   protected readonly activeTab = signal<DetailTab>('summary');
+  protected readonly isCancelDialogOpen = signal(false);
   protected readonly tabs: DetailTabItem[] = [
     { id: 'summary', label: 'Summary' },
     { id: 'executions', label: 'Executions' },
@@ -81,14 +86,41 @@ export class ScheduleDetailPage {
     this.activeTab.set(tab);
   }
 
-  protected cancelTask(id: string) {
-    this.schedules.cancelSchedule(id).subscribe({
-      error: () => this.schedules.setError('Unable to cancel schedule.'),
+  protected requestCancelTask(task: ScheduleTask) {
+    if (this.canCancel(task)) {
+      this.isCancelDialogOpen.set(true);
+    }
+  }
+
+  protected closeCancelDialog() {
+    this.isCancelDialogOpen.set(false);
+  }
+
+  protected confirmCancelTask() {
+    const task = this.task();
+
+    if (!task) {
+      return;
+    }
+
+    this.closeCancelDialog();
+    this.schedules.cancelSchedule(task.id).subscribe({
+      next: () =>
+        this.notifications.success(`Task ${task.id} was canceled.`),
+      error: () => {
+        const message = 'Unable to cancel schedule.';
+        this.schedules.setError(message);
+        this.notifications.error(message);
+      },
     });
   }
 
   protected canCancel(task: ScheduleTask) {
     return [TaskStatus.PENDING, TaskStatus.RETRYING].includes(task.status);
+  }
+
+  protected isCancelDisabled(task: ScheduleTask) {
+    return !this.canCancel(task) || this.schedules.isCanceling(task.id);
   }
 
   protected scheduleTime(task: ScheduleTask) {
