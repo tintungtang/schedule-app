@@ -9,6 +9,7 @@ import { Prisma, TaskStatus } from '@prisma/client';
 
 import { getNextCronRun } from './cron-expression';
 import { CreateScheduleTaskDto } from './dto/create-schedule-task.dto';
+import { ListScheduleTasksQueryDto } from './dto/list-schedule-tasks-query.dto';
 import { PushScheduleTaskDto } from './dto/push-schedule-task.dto';
 import { UpdateScheduleTaskDto } from './dto/update-schedule-task.dto';
 import { ScheduleTaskRepository } from './repositories/schedule-task.repository';
@@ -38,8 +39,8 @@ export class TasksService {
     return this.createIdempotently(pushTaskDto, new Date());
   }
 
-  findAll() {
-    return this.scheduleTaskRepository.findAll();
+  findAll(query: ListScheduleTasksQueryDto) {
+    return this.scheduleTaskRepository.findAll(query);
   }
 
   async findOne(id: string) {

@@ -162,6 +162,58 @@ describe('Tasks smoke API', () => {
     });
   });
 
+  it('GET /api/schedules returns a filtered paginated list', async () => {
+    await request(app.getHttpServer())
+      .post('/api/schedules')
+      .send({
+        type: TaskType.EMAIL,
+        payload: {
+          to: ['test@example.com'],
+          subject: 'Hello',
+          body: 'World',
+        },
+        idempotencyKey: 'email:nightly:first',
+        scheduleAt: '2026-06-16T12:00:00.000Z',
+      })
+      .expect(201);
+    await request(app.getHttpServer())
+      .post('/api/schedules')
+      .send({
+        type: TaskType.FILE_IMPORT,
+        payload: {
+          filePath: '/tmp/import.csv',
+        },
+        idempotencyKey: 'file-import:nightly:second',
+        scheduleAt: '2026-06-17T12:00:00.000Z',
+      })
+      .expect(201);
+
+    const listResponse = await request(app.getHttpServer())
+      .get('/api/schedules')
+      .query({
+        page: 1,
+        pageSize: 1,
+        search: 'nightly',
+        type: TaskType.FILE_IMPORT,
+        sortBy: 'createdAt',
+        sortDirection: 'desc',
+      })
+      .expect(200);
+
+    expect(listResponse.body).toMatchObject({
+      success: true,
+      data: [{ type: TaskType.FILE_IMPORT }],
+      meta: {
+        pagination: {
+          page: 1,
+          pageSize: 1,
+          total: 1,
+          totalPages: 1,
+        },
+      },
+    });
+  });
+
   it('PATCH /api/schedules/:id/cancel cancels pending task', async () => {
     const createResponse = await request(app.getHttpServer())
       .post('/api/schedules')
@@ -223,9 +275,9 @@ class InMemoryScheduleTaskRepository {
         ('scheduleAt' in data && data.scheduleAt
           ? new Date(data.scheduleAt)
           : null),
-      cronExpr: 'cronExpr' in data ? data.cronExpr ?? null : null,
+      cronExpr: 'cronExpr' in data ? (data.cronExpr ?? null) : null,
       idempotencyKey: data.idempotencyKey ?? null,
-      retryCount: 'retryCount' in data ? data.retryCount ?? 0 : 0,
+      retryCount: 'retryCount' in data ? (data.retryCount ?? 0) : 0,
       maxRetry: data.maxRetry ?? 3,
       retryDelaySeconds: data.retryDelaySeconds ?? 60,
       timeoutSeconds: data.timeoutSeconds ?? 300,
@@ -253,14 +305,55 @@ class InMemoryScheduleTaskRepository {
     return Promise.resolve(task);
   }
 
-  findAll() {
-    return Promise.resolve(
-      Array.from(this.tasks.values()).sort(
+  findAll(query: {
+    page?: number | string;
+    pageSize?: number | string;
+    search?: string;
+    status?: TaskStatus;
+    type?: TaskType;
+    sortBy?: keyof ScheduleTask;
+    sortDirection?: 'asc' | 'desc';
+  }) {
+    const page = Number(query.page ?? 1);
+    const pageSize = Number(query.pageSize ?? 10);
+    const search = query.search?.toLowerCase();
+    const sortBy = query.sortBy ?? 'scheduleAt';
+    const sortDirection = query.sortDirection ?? 'asc';
+    const filteredTasks = Array.from(this.tasks.values())
+      .filter((task) => (query.status ? task.status === query.status : true))
+      .filter((task) => (query.type ? task.type === query.type : true))
+      .filter((task) =>
+        search
+          ? task.id.toLowerCase().includes(search) ||
+            task.idempotencyKey?.toLowerCase().includes(search) ||
+            task.cronExpr?.toLowerCase().includes(search)
+          : true,
+      )
+      .sort(
         (left, right) =>
           (left.scheduleAt?.getTime() ?? left.createdAt.getTime()) -
           (right.scheduleAt?.getTime() ?? right.createdAt.getTime()),
-      ),
-    );
+      )
+      .sort((left, right) => {
+        const leftValue = left[sortBy];
+        const rightValue = right[sortBy];
+        const comparison =
+          leftValue instanceof Date && rightValue instanceof Date
+            ? leftValue.getTime() - rightValue.getTime()
+            : String(leftValue ?? '').localeCompare(String(rightValue ?? ''));
+
+        return sortDirection === 'asc' ? comparison : -comparison;
+      });
+
+    return Promise.resolve({
+      data: filteredTasks.slice((page - 1) * pageSize, page * pageSize),
+      pagination: {
+        page,
+        pageSize,
+        total: filteredTasks.length,
+        totalPages: Math.ceil(filteredTasks.length / pageSize),
+      },
+    });
   }
 
   findById(id: string) {

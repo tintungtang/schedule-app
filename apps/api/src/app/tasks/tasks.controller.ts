@@ -7,6 +7,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
@@ -22,6 +23,7 @@ import {
 
 import { ApiResponseDto } from './dto/api-response.dto';
 import { CreateScheduleTaskDto } from './dto/create-schedule-task.dto';
+import { ListScheduleTasksQueryDto } from './dto/list-schedule-tasks-query.dto';
 import { PushScheduleTaskDto } from './dto/push-schedule-task.dto';
 import { ScheduleTaskResponseDto } from './dto/schedule-task-response.dto';
 import { TasksService } from './tasks.service';
@@ -75,8 +77,12 @@ export class TasksController {
     description: 'Schedule tasks returned.',
     schema: scheduleTaskListEnvelopeSchema(),
   })
-  async findAll() {
-    return this.success(await this.tasksService.findAll());
+  async findAll(@Query() query: ListScheduleTasksQueryDto) {
+    const result = await this.tasksService.findAll(query);
+
+    return this.success(result.data, {
+      pagination: result.pagination,
+    });
   }
 
   @Get(':id')
@@ -152,6 +158,20 @@ function scheduleTaskListEnvelopeSchema() {
           data: {
             type: 'array',
             items: { $ref: getSchemaPath(ScheduleTaskResponseDto) },
+          },
+          meta: {
+            type: 'object',
+            properties: {
+              pagination: {
+                type: 'object',
+                properties: {
+                  page: { type: 'number', example: 1 },
+                  pageSize: { type: 'number', example: 10 },
+                  total: { type: 'number', example: 42 },
+                  totalPages: { type: 'number', example: 5 },
+                },
+              },
+            },
           },
           correlationId: {
             type: 'string',

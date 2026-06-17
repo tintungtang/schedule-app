@@ -11,8 +11,8 @@ export enum TaskStatus {
   SUCCESS = 'SUCCESS',
   FAILED = 'FAILED',
   RETRYING = 'RETRYING',
+  CANCELED = 'CANCELED',
   CANCELLED = 'CANCELLED',
-  PAUSED = 'PAUSED',
 }
 
 export enum ExecutionStatus {
@@ -106,7 +106,34 @@ export type CreateScheduleTaskRequest = CreateScheduleRequest;
 
 export type PushScheduleTaskRequest = PushScheduleRequest;
 
-export type ListSchedulesRequest = Record<string, never>;
+export type ScheduleTaskSortBy =
+  | 'id'
+  | 'type'
+  | 'status'
+  | 'scheduleAt'
+  | 'retryCount'
+  | 'createdAt';
+
+export interface ListSchedulesRequest {
+  page: number;
+  pageSize: number;
+  search?: string;
+  status?: TaskStatus;
+  type?: TaskType;
+  sortBy?: ScheduleTaskSortBy;
+  sortDirection?: 'asc' | 'desc';
+}
+
+export interface PaginationMeta {
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface ListSchedulesResponseMeta {
+  pagination: PaginationMeta;
+}
 
 export interface GetScheduleRequest {
   id: string;
@@ -144,7 +171,9 @@ export type PushScheduleTaskResponse = ScheduleResponse & {
   meta?: IdempotentScheduleResponseMeta;
 };
 
-export type ListSchedulesResponse = ApiResponse<ScheduleTask[]>;
+export type ListSchedulesResponse = ApiResponse<ScheduleTask[]> & {
+  meta?: ListSchedulesResponseMeta;
+};
 
 export type GetScheduleResponse = ScheduleResponse;
 

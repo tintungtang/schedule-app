@@ -1,0 +1,60 @@
+<section class="table-wrap" [attr.aria-busy]="loading()">
+  <table>
+    <thead>
+      <tr>
+        @for (column of columns(); track column.id) {
+        <th>
+          @if (column.sortable) {
+          <button
+            class="sort-button"
+            type="button"
+            (click)="sort(column)"
+            [attr.aria-sort]="
+              sortBy() === column.id
+                ? sortDirection() === 'asc'
+                  ? 'ascending'
+                  : 'descending'
+                : 'none'
+            "
+          >
+            <span>{{ column.label }}</span>
+            <span class="sort-icon" aria-hidden="true">
+              @if (sortBy() === column.id) { {{ sortDirection() === 'asc' ? '^'
+              : 'v' }} } @else { - }
+            </span>
+          </button>
+          } @else { {{ column.label }} }
+        </th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @if (loading()) {
+      <tr>
+        <td class="table-message" [attr.colspan]="columns().length">
+          Loading...
+        </td>
+      </tr>
+      } @else if (rows().length === 0) {
+      <tr>
+        <td class="table-message" [attr.colspan]="columns().length">
+          {{ emptyTitle() }}
+        </td>
+      </tr>
+      } @else { @for (row of rows(); track rowId()(row)) {
+      <tr>
+        @for (column of columns(); track column.id) {
+        <td>
+          @if (cellTemplateMap().get(column.id); as cellTemplate) {
+          <ng-container
+            [ngTemplateOutlet]="cellTemplate"
+            [ngTemplateOutletContext]="{ $implicit: row }"
+          ></ng-container>
+          } @else { {{ displayValue(row, column) }} }
+        </td>
+        }
+      </tr>
+      } }
+    </tbody>
+  </table>
+</section>

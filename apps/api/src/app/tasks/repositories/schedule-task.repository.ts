@@ -10,6 +10,10 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { getNextCronRun } from '../cron-expression';
 import { CreateScheduleTaskDto } from '../dto/create-schedule-task.dto';
+import {
+  ListScheduleTasksQueryDto,
+  ListScheduleTasksSortBy,
+} from '../dto/list-schedule-tasks-query.dto';
 import { PushScheduleTaskDto } from '../dto/push-schedule-task.dto';
 import { UpdateScheduleTaskDto } from '../dto/update-schedule-task.dto';
 
@@ -33,10 +37,38 @@ export class ScheduleTaskRepository {
     });
   }
 
-  findAll() {
-    return this.prisma.scheduleTask.findMany({
-      orderBy: [{ scheduleAt: 'asc' }, { createdAt: 'asc' }],
-    });
+  async findAll(query: ListScheduleTasksQueryDto = {}) {
+    const page = Number(query.page ?? 1);
+    const pageSize = Number(query.pageSize ?? 10);
+    const where: Prisma.ScheduleTaskWhereInput = {
+      ...(query.status ? { status: query.status } : {}),
+      ...(query.type ? { type: query.type } : {}),
+      ...this.buildSearchWhere(query.search),
+    };
+    const orderBy = this.buildOrderBy(
+      query.sortBy ?? 'scheduleAt',
+      query.sortDirection ?? 'asc',
+    );
+
+    const [total, data] = await this.prisma.$transaction([
+      this.prisma.scheduleTask.count({ where }),
+      this.prisma.scheduleTask.findMany({
+        where,
+        orderBy,
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+    ]);
+
+    return {
+      data,
+      pagination: {
+        page,
+        pageSize,
+        total,
+        totalPages: Math.ceil(total / pageSize),
+      },
+    };
   }
 
   findById(id: string) {
@@ -267,5 +299,34 @@ export class ScheduleTaskRepository {
     }
 
     return undefined;
+  }
+
+  private buildSearchWhere(search?: string): Prisma.ScheduleTaskWhereInput {
+    const term = search?.trim();
+
+    if (!term) {
+      return {};
+    }
+
+    return {
+      OR: [
+        { id: { contains: term, mode: 'insensitive' } },
+        { idempotencyKey: { contains: term, mode: 'insensitive' } },
+        { cronExpr: { contains: term, mode: 'insensitive' } },
+      ],
+    };
+  }
+
+  private buildOrderBy(
+    sortBy: ListScheduleTasksSortBy,
+    sortDirection: Prisma.SortOrder,
+  ): Prisma.ScheduleTaskOrderByWithRelationInput[] {
+    const primary = { [sortBy]: sortDirection };
+
+    if (sortBy === 'createdAt') {
+      return [primary, { id: 'asc' }];
+    }
+
+    return [primary, { createdAt: 'desc' }, { id: 'asc' }];
   }
 }

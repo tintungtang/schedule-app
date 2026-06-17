@@ -9,6 +9,7 @@ import {
   CreateScheduleTaskRequest,
   CreateScheduleTaskResponse,
   GetScheduleRequest,
+  ListSchedulesRequest,
   GetScheduleResponse,
   ListSchedulesResponse,
   PushScheduleTaskRequest,
@@ -40,8 +41,22 @@ export class ScheduleApiService {
     );
   }
 
-  listSchedules(): Observable<ListSchedulesResponse> {
-    return this.request(this.http.get<ListSchedulesResponse>('/schedules'));
+  listSchedules(
+    request: ListSchedulesRequest,
+  ): Observable<ListSchedulesResponse> {
+    return this.request(
+      this.http.get<ListSchedulesResponse>('/schedules', {
+        params: this.cleanParams({
+          page: request.page,
+          pageSize: request.pageSize,
+          search: request.search,
+          status: request.status,
+          type: request.type,
+          sortBy: request.sortBy,
+          sortDirection: request.sortDirection,
+        }),
+      }),
+    );
   }
 
   getSchedule(request: GetScheduleRequest): Observable<GetScheduleResponse> {
@@ -83,5 +98,13 @@ export class ScheduleApiService {
       details: response.error?.details,
       correlationId: response.correlationId,
     });
+  }
+
+  private cleanParams(params: Record<string, string | number | undefined>) {
+    return Object.fromEntries(
+      Object.entries(params)
+        .filter(([, value]) => value !== undefined && value !== '')
+        .map(([key, value]) => [key, String(value)]),
+    );
   }
 }

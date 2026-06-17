@@ -8,36 +8,116 @@
 
 @if (schedules.error()) {
 <p class="message error">{{ schedules.error() }}</p>
-} @if (schedules.loading()) {
-<p class="message">Loading schedules...</p>
-} @else if (schedules.tasks().length === 0) {
-<section class="empty-state">
-  <h2>No scheduled tasks yet</h2>
-  <p>Created and pushed tasks will appear here.</p>
-</section>
-} @else {
-<section class="table-wrap" aria-label="Schedule tasks">
-  <table>
-    <thead>
-      <tr>
-        <th>Type</th>
-        <th>Status</th>
-        <th>Schedule</th>
-        <th>Retries</th>
-        <th></th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (task of schedules.tasks(); track task.id) {
-      <tr>
-        <td>{{ task.type }}</td>
-        <td><app-status-badge [status]="task.status"></app-status-badge></td>
-        <td>{{ task.scheduleAt || task.cronExpr || 'Immediate' }}</td>
-        <td>{{ task.retryCount }} / {{ task.maxRetry }}</td>
-        <td><a [routerLink]="task.id">Details</a></td>
-      </tr>
-      }
-    </tbody>
-  </table>
-</section>
 }
+
+<section class="toolbar" aria-label="Schedule filters">
+  <label>
+    <span>Search</span>
+    <input
+      type="search"
+      placeholder="Task ID, cron, idempotency key"
+      [value]="search()"
+      (input)="updateSearch($any($event.target).value)"
+    />
+  </label>
+
+  <label>
+    <span>Status</span>
+    <select
+      [value]="status()"
+      (change)="updateStatus($any($event.target).value)"
+    >
+      <option value="">All statuses</option>
+      @for (option of taskStatuses; track option) {
+      <option [value]="option">{{ option }}</option>
+      }
+    </select>
+  </label>
+
+  <label>
+    <span>Type</span>
+    <select [value]="type()" (change)="updateType($any($event.target).value)">
+      <option value="">All types</option>
+      @for (option of taskTypes; track option) {
+      <option [value]="option">{{ option }}</option>
+      }
+    </select>
+  </label>
+</section>
+
+<app-data-table
+  [columns]="columns"
+  [rows]="schedules.tasks()"
+  [rowId]="taskId"
+  [sortBy]="sortBy() ?? null"
+  [sortDirection]="sortDirection() ?? 'asc'"
+  [loading]="schedules.loading()"
+  emptyTitle="No schedules match these filters"
+  (sortChange)="updateSort($event)"
+>
+  <ng-template appTableCell="id" let-task>
+    <code>{{ task.id }}</code>
+  </ng-template>
+
+  <ng-template appTableCell="status" let-task>
+    <app-status-badge [status]="task.status"></app-status-badge>
+  </ng-template>
+
+  <ng-template appTableCell="scheduleAt" let-task>
+    {{ scheduleTime(task) }}
+  </ng-template>
+
+  <ng-template appTableCell="retryCount" let-task>
+    {{ retryCount(task) }}
+  </ng-template>
+
+  <ng-template appTableCell="createdAt" let-task>
+    {{ formatDate(task.createdAt) }}
+  </ng-template>
+
+  <ng-template appTableCell="actions" let-task>
+    <div class="actions">
+      <a [routerLink]="task.id">View</a>
+      <button
+        type="button"
+        [disabled]="!canCancel(task)"
+        (click)="cancel(task)"
+      >
+        Cancel
+      </button>
+    </div>
+  </ng-template>
+</app-data-table>
+
+<footer class="pagination" aria-label="Schedule pagination">
+  <p>
+    Showing {{ rangeStart() }}-{{ rangeEnd() }} of {{ pagination().total }}
+    tasks
+  </p>
+  <label>
+    <span>Rows</span>
+    <select
+      [value]="pageSize()"
+      (change)="updatePageSize($any($event.target).value)"
+    >
+      @for (option of pageSizeOptions; track option) {
+      <option [value]="option">{{ option }}</option>
+      }
+    </select>
+  </label>
+  <div class="page-controls">
+    <button
+      type="button"
+      [disabled]="!canGoPrevious()"
+      (click)="previousPage()"
+    >
+      Previous
+    </button>
+    <span
+      >Page {{ pagination().page }} of {{ pagination().totalPages || 1 }}</span
+    >
+    <button type="button" [disabled]="!canGoNext()" (click)="nextPage()">
+      Next
+    </button>
+  </div>
+</footer>
