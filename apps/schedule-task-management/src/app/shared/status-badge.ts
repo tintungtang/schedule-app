@@ -1,6 +1,6 @@
 import { Component, input } from '@angular/core';
 
-import { TaskStatus } from '../models/schedule-task.model';
+import { ExecutionStatus, TaskStatus } from '../models/schedule-task.model';
 
 @Component({
   selector: 'app-status-badge',
@@ -10,5 +10,5 @@ import { TaskStatus } from '../models/schedule-task.model';
   styleUrl: './status-badge.scss',
 })
 export class StatusBadge {
-  readonly status = input.required<TaskStatus>();
+  readonly status = input.required<ExecutionStatus | TaskStatus>();
 }

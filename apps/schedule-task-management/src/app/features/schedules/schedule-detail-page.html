@@ -1,47 +1,147 @@
 <a routerLink="/schedules" class="back-link">Back to schedules</a>
 
+<header class="page-header">
+  <div>
+    <p>Task Details</p>
+    <h1>{{ task()?.id || 'Schedule task' }}</h1>
+  </div>
+  <button type="button" [disabled]="schedules.loading()" (click)="refresh()">
+    Refresh
+  </button>
+</header>
+
 @if (schedules.error()) {
 <p class="message error">{{ schedules.error() }}</p>
-} @if (task(); as selectedTask) {
+}
+
+@if (task(); as selectedTask) {
+<nav class="tabs" aria-label="Task detail sections">
+  @for (tab of tabs; track tab.id) {
+  <button
+    type="button"
+    [class.active]="activeTab() === tab.id"
+    [attr.aria-current]="activeTab() === tab.id ? 'page' : null"
+    (click)="setTab(tab.id)"
+  >
+    {{ tab.label }}
+  </button>
+  }
+</nav>
+
+@switch (activeTab()) { @case ('summary') {
 <section class="detail-panel">
   <header>
     <div>
       <p>{{ selectedTask.type }}</p>
-      <h1>{{ selectedTask.id }}</h1>
+      <h2>Task Information</h2>
     </div>
     <app-status-badge [status]="selectedTask.status"></app-status-badge>
   </header>
 
-  <dl>
+  <dl class="task-info">
     <div>
-      <dt>Schedule</dt>
+      <dt>ID</dt>
       <dd>
-        {{ selectedTask.scheduleAt || selectedTask.cronExpr || 'Immediate' }}
+        <code>{{ selectedTask.id }}</code>
       </dd>
+    </div>
+    <div>
+      <dt>Type</dt>
+      <dd>{{ selectedTask.type }}</dd>
+    </div>
+    <div>
+      <dt>Status</dt>
+      <dd>
+        <app-status-badge [status]="selectedTask.status"></app-status-badge>
+      </dd>
+    </div>
+    <div>
+      <dt>Retries</dt>
+      <dd>{{ retryCount(selectedTask) }}</dd>
+    </div>
+    <div>
+      <dt>Schedule Time</dt>
+      <dd>{{ scheduleTime(selectedTask) }}</dd>
     </div>
     <div>
       <dt>Idempotency Key</dt>
       <dd>{{ selectedTask.idempotencyKey || 'None' }}</dd>
     </div>
     <div>
-      <dt>Retries</dt>
-      <dd>{{ selectedTask.retryCount }} / {{ selectedTask.maxRetry }}</dd>
-    </div>
-    <div>
       <dt>Timeout</dt>
       <dd>{{ selectedTask.timeoutSeconds }} seconds</dd>
     </div>
+    <div>
+      <dt>Retry Delay</dt>
+      <dd>{{ selectedTask.retryDelaySeconds }} seconds</dd>
+    </div>
   </dl>
 
-  <pre>{{ selectedTask.payload | json }}</pre>
+  <section class="payload-section" aria-labelledby="payload-heading">
+    <h3 id="payload-heading">Payload</h3>
+    <pre>{{ selectedTask.payload | json }}</pre>
+  </section>
 
-  @if ( selectedTask.status === 'PENDING' || selectedTask.status === 'RETRYING'
-  ) {
-  <button type="button" (click)="cancelTask(selectedTask.id)">
+  @if (canCancel(selectedTask)) {
+  <button
+    class="danger-action"
+    type="button"
+    [disabled]="schedules.loading()"
+    (click)="cancelTask(selectedTask.id)"
+  >
     Cancel task
   </button>
   }
 </section>
+} @case ('executions') {
+<section aria-label="Execution History">
+  <app-data-table
+    [columns]="executionColumns"
+    [rows]="executions()"
+    [rowId]="executionId"
+    [loading]="schedules.loading()"
+    emptyTitle="No executions recorded for this task"
+  >
+    <ng-template appTableCell="startedAt" let-execution>
+      {{ formatDate(execution.startedAt) }}
+    </ng-template>
+
+    <ng-template appTableCell="finishedAt" let-execution>
+      {{ formatDate(execution.finishedAt) }}
+    </ng-template>
+
+    <ng-template appTableCell="duration" let-execution>
+      {{ duration(execution) }}
+    </ng-template>
+
+    <ng-template appTableCell="status" let-execution>
+      <app-status-badge [status]="execution.status"></app-status-badge>
+    </ng-template>
+  </app-data-table>
+</section>
+} @case ('logs') {
+<section aria-label="Logs">
+  <app-data-table
+    [columns]="logColumns"
+    [rows]="logs()"
+    [rowId]="logId"
+    [loading]="schedules.loading()"
+    emptyTitle="No logs recorded for this task"
+  >
+    <ng-template appTableCell="correlationId" let-log>
+      <code>{{ log.correlationId || '-' }}</code>
+    </ng-template>
+
+    <ng-template appTableCell="message" let-log>
+      <span class="log-message">{{ log.message }}</span>
+    </ng-template>
+
+    <ng-template appTableCell="createdAt" let-log>
+      {{ formatDate(log.createdAt) }}
+    </ng-template>
+  </app-data-table>
+</section>
+} }
 } @else {
 <p class="message">Loading task detail...</p>
 }

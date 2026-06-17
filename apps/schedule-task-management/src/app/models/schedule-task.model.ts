@@ -21,6 +21,7 @@ export enum ExecutionStatus {
   SUCCESS = 'SUCCESS',
   FAILED = 'FAILED',
   TIMED_OUT = 'TIMED_OUT',
+  CANCELED = 'CANCELED',
   CANCELLED = 'CANCELLED',
 }
 

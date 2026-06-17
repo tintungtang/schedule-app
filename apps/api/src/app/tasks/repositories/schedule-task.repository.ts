@@ -74,6 +74,19 @@ export class ScheduleTaskRepository {
   findById(id: string) {
     return this.prisma.scheduleTask.findUnique({
       where: { id },
+      include: {
+        executions: {
+          orderBy: [{ startedAt: 'desc' }, { id: 'asc' }],
+          include: {
+            logs: {
+              orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+            },
+          },
+        },
+        logs: {
+          orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        },
+      },
     });
   }
 

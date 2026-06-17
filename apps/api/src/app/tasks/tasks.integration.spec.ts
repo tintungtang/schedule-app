@@ -158,6 +158,8 @@ describe('Tasks smoke API', () => {
         id: createResponse.body.data.id,
         type: TaskType.FORM_FILL,
         status: TaskStatus.PENDING,
+        executions: [],
+        logs: [],
       },
     });
   });
@@ -357,7 +359,35 @@ class InMemoryScheduleTaskRepository {
   }
 
   findById(id: string) {
-    return this.tasks.get(id) ?? null;
+    const task = this.tasks.get(id);
+
+    if (!task) {
+      return null;
+    }
+
+    const logs = this.logs
+      .filter((log) => log.taskId === id)
+      .map((log) => ({
+        id: `${log.executionId}-${log.message}`,
+        ...log,
+        createdAt: new Date(),
+      }));
+
+    return {
+      ...task,
+      executions: Array.from(this.executions.values())
+        .filter((execution) => execution.taskId === id)
+        .map((execution) => ({
+          ...execution,
+          startedAt: null,
+          finishedAt: null,
+          errorCode: execution.errorCode ?? null,
+          errorMessage: execution.errorMessage ?? null,
+          result: execution.result ?? null,
+          logs: logs.filter((log) => log.executionId === execution.id),
+        })),
+      logs,
+    };
   }
 
   findByIdempotencyKey(idempotencyKey: string) {
