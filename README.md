@@ -14,37 +14,32 @@ and Docker Compose.
 - Vitest and Supertest
 - Docker Compose with PostgreSQL and MailHog
 
-## Requirements Coverage
-
-Functional requirements:
-
-- FR01: Create scheduled tasks with `scheduleAt` or `cronExpr`.
-- FR02: Push immediate tasks with `POST /api/schedules/push`.
-- FR03: Prevent duplicate work with `idempotencyKey`.
-- FR04: List and fetch schedule task details.
-- FR05: Cancel pending or retrying tasks.
-- FR06: Pick up due tasks with the scheduler worker.
-- FR07: Execute `FILE_READ`, `FILE_IMPORT`, `FORM_FILL`, and `EMAIL` handlers.
-- FR08: Persist executions and task logs.
-- FR09: Retry failed or timed-out tasks with configurable delay and max retry.
-- FR10: Provide health, readiness, Swagger, Docker, and test coverage.
-
-Non-functional requirements:
-
-- NFR01: Structured JSON logging.
-- NFR02: Correlation IDs on requests, responses, and logs.
-- NFR03: Input validation with strict whitelisting.
-- NFR04: Consistent success and error response envelopes.
-- NFR05: Database-backed persistence with indexed task status/schedule fields.
-- NFR06: Safe concurrent pickup with PostgreSQL row locks.
-- NFR07: Containerized local runtime with Compose.
-- NFR08: Unit and smoke tests for core workflows.
-
 ## Quick Start
+
+### Install dependencies:
 
 ```bash
 npm install
+```
+
+### Launch app on local
+
+```bash
+docker-compose
+```
+The access the app at http://127.0.0.1/
+![dashboard.png](docs/screens/dashboard.png)
+![monitor.png](docs/screens/monitor.png)
+![tasks.png](docs/screens/tasks.png)
+### Start local PostgreSQL:
+
+```bash
 npm run compose:dev:up
+```
+
+### Start the API:
+
+```bash
 npm exec nx serve api
 ```
 
@@ -52,6 +47,27 @@ The API starts on `http://localhost:3333/api` by default. Swagger is available
 at `http://localhost:3333/api/docs`. The API reads database settings from
 individual `DATABASE_*` environment variables and builds its PostgreSQL
 connection string at startup.
+
+To run the Angular app locally, keep the API running and start the frontend in
+a second terminal:
+
+```bash
+npm exec nx serve schedule-task-management
+```
+
+The frontend dev server uses `apps/schedule-task-management/proxy.conf.dev.json`
+to proxy `/api` requests to `http://localhost:3333`. Open the frontend at the
+URL printed by the Nx dev server, usually `http://localhost:4200`.
+
+If you prefer to start the complete containerized stack instead of separate dev
+servers, run:
+
+```bash
+docker compose up --build
+```
+
+That starts the frontend, API, PostgreSQL, and MailHog together. See
+[Docker Compose](#docker-compose) for URLs and shutdown commands.
 
 ## Local PostgreSQL Development
 
@@ -113,7 +129,7 @@ docker compose up --build
 
 Compose starts:
 
-- `web`: Angular frontend on `http://localhost` and `http://localhost:4200`
+- `web`: Angular frontend on `http://localhost`
 - `api`: Backend API on `http://localhost:3000`
 - `postgres`: PostgreSQL on `localhost:5432`
 - `mailhog`: SMTP on `localhost:1025`, UI on `http://localhost:8025`
@@ -133,7 +149,7 @@ docker compose down -v
 Useful URLs:
 
 - Frontend: `http://localhost` or `http://localhost:4200`
-- Backend API: `http://localhost:3000`
+- Backend API: `http://localhost:3000/api`
 - Swagger: `http://localhost:3000/api/docs`
 - Mailhog UI: `http://localhost:8025`
 
@@ -180,16 +196,16 @@ Task types:
 Use Nx targets from the workspace root:
 
 ```bash
-npx nx run api:test
-npx nx run api:typecheck
-npx nx run api:build
-npx nx run api:lint
+npm exec nx run api:test
+npm exec nx run api:typecheck
+npm exec nx run api:build
+npm exec nx run api:lint
 ```
 
 Run all workspace tests:
 
 ```bash
-npx nx run-many -t test
+npm exec nx run-many -t test
 ```
 
 ## Security Notes
