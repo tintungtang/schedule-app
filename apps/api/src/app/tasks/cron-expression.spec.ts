@@ -3,10 +3,7 @@ import { getNextCronRun } from './cron-expression';
 describe('getNextCronRun', () => {
   it('returns the next matching minute for a stepped expression', () => {
     expect(
-      getNextCronRun(
-        '*/15 * * * *',
-        new Date('2026-06-16T10:01:12.000Z'),
-      ),
+      getNextCronRun('*/15 * * * *', new Date('2026-06-16T10:01:12.000Z')),
     ).toEqual(new Date('2026-06-16T10:15:00.000Z'));
   });
 

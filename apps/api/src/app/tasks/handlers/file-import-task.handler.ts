@@ -54,7 +54,9 @@ export class FileImportTaskHandler implements TaskHandler {
 
   private validatePayload(payload: unknown): FileImportPayload {
     if (!this.isRecord(payload)) {
-      throw new Error('Invalid FILE_IMPORT payload: payload must be an object.');
+      throw new Error(
+        'Invalid FILE_IMPORT payload: payload must be an object.',
+      );
     }
 
     if (!Array.isArray(payload.files)) {

@@ -1,0 +1,9 @@
+<div class="grid" [formGroup]="form">
+  <label class="wide">
+    <span>Files</span>
+    <textarea rows="6" formControlName="filesText" (blur)="touch()"></textarea>
+    @if (errorFor(controls.filesText, 'Files'); as error) {
+    <small>{{ error }}</small>
+    }
+  </label>
+</div>

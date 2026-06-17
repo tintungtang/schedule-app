@@ -46,6 +46,7 @@ describe('ScheduleCreatePage', () => {
 
     fixture = TestBed.createComponent(ScheduleCreatePage);
     component = fixture.componentInstance;
+    fixture.detectChanges();
     await fixture.whenStable();
   });
 
@@ -53,31 +54,48 @@ describe('ScheduleCreatePage', () => {
     expect(component).toBeTruthy();
   });
 
-  it('validates only the selected payload group', () => {
+  it('validates the selected payload component', () => {
     const form = component['form'];
 
-    form.controls.fileRead.controls.filePath.setValue('/tmp/example.txt');
-    expect(form.controls.fileRead.enabled).toBe(true);
-    expect(form.controls.fileImport.disabled).toBe(true);
-
-    form.controls.taskType.setValue(TaskType.EMAIL);
-
-    expect(form.controls.fileRead.disabled).toBe(true);
-    expect(form.controls.email.enabled).toBe(true);
+    expect(
+      fixture.nativeElement.querySelector('app-file-read-payload'),
+    ).not.toBe(null);
     expect(form.valid).toBe(false);
 
-    form.controls.email.patchValue({
-      toText: 'ops@example.com',
+    form.controls.payload.setValue({ filePath: '/tmp/example.txt' });
+    fixture.detectChanges();
+    expect(form.valid).toBe(true);
+
+    form.controls.taskType.setValue(TaskType.EMAIL);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('app-file-read-payload')).toBe(
+      null,
+    );
+    expect(fixture.nativeElement.querySelector('app-email-payload')).not.toBe(
+      null,
+    );
+    expect(form.controls.payload.value).toEqual({
+      to: [],
+      subject: '',
+      body: '',
+    });
+    expect(form.valid).toBe(false);
+
+    form.controls.payload.setValue({
+      to: ['ops@example.com'],
       subject: 'Status',
       body: 'Done',
     });
+    fixture.detectChanges();
 
     expect(form.valid).toBe(true);
   });
 
   it('submits a typed create request for the active task type', () => {
     const form = component['form'];
-    form.controls.fileRead.controls.filePath.setValue('/tmp/example.txt');
+    form.controls.payload.setValue({ filePath: '/tmp/example.txt' });
+    fixture.detectChanges();
 
     component['submit']();
 

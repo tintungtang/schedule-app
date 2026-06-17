@@ -1,0 +1,22 @@
+<div class="grid" [formGroup]="form">
+  <label class="wide">
+    <span>Template</span>
+    <textarea
+      rows="5"
+      formControlName="template"
+      placeholder="Hello {{ '{{ name }}' }}"
+      (blur)="touch()"
+    ></textarea>
+    @if (errorFor(controls.template, 'Template'); as error) {
+    <small>{{ error }}</small>
+    }
+  </label>
+
+  <label class="wide">
+    <span>Data JSON</span>
+    <textarea rows="8" formControlName="dataJson" (blur)="touch()"></textarea>
+    @if (errorFor(controls.dataJson, 'Data JSON'); as error) {
+    <small>{{ error }}</small>
+    }
+  </label>
+</div>

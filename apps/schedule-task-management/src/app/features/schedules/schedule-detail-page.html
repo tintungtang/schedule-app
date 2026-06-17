@@ -1,48 +1,47 @@
 <a routerLink="/schedules" class="back-link">Back to schedules</a>
 
 @if (schedules.error()) {
-  <p class="message error">{{ schedules.error() }}</p>
+<p class="message error">{{ schedules.error() }}</p>
 } @if (task(); as selectedTask) {
-  <section class="detail-panel">
-    <header>
-      <div>
-        <p>{{ selectedTask.type }}</p>
-        <h1>{{ selectedTask.id }}</h1>
-      </div>
-      <app-status-badge [status]="selectedTask.status"></app-status-badge>
-    </header>
+<section class="detail-panel">
+  <header>
+    <div>
+      <p>{{ selectedTask.type }}</p>
+      <h1>{{ selectedTask.id }}</h1>
+    </div>
+    <app-status-badge [status]="selectedTask.status"></app-status-badge>
+  </header>
 
-    <dl>
-      <div>
-        <dt>Schedule</dt>
-        <dd>
-          {{ selectedTask.scheduleAt || selectedTask.cronExpr || 'Immediate' }}
-        </dd>
-      </div>
-      <div>
-        <dt>Idempotency Key</dt>
-        <dd>{{ selectedTask.idempotencyKey || 'None' }}</dd>
-      </div>
-      <div>
-        <dt>Retries</dt>
-        <dd>{{ selectedTask.retryCount }} / {{ selectedTask.maxRetry }}</dd>
-      </div>
-      <div>
-        <dt>Timeout</dt>
-        <dd>{{ selectedTask.timeoutSeconds }} seconds</dd>
-      </div>
-    </dl>
+  <dl>
+    <div>
+      <dt>Schedule</dt>
+      <dd>
+        {{ selectedTask.scheduleAt || selectedTask.cronExpr || 'Immediate' }}
+      </dd>
+    </div>
+    <div>
+      <dt>Idempotency Key</dt>
+      <dd>{{ selectedTask.idempotencyKey || 'None' }}</dd>
+    </div>
+    <div>
+      <dt>Retries</dt>
+      <dd>{{ selectedTask.retryCount }} / {{ selectedTask.maxRetry }}</dd>
+    </div>
+    <div>
+      <dt>Timeout</dt>
+      <dd>{{ selectedTask.timeoutSeconds }} seconds</dd>
+    </div>
+  </dl>
 
-    <pre>{{ selectedTask.payload | json }}</pre>
+  <pre>{{ selectedTask.payload | json }}</pre>
 
-    @if (
-      selectedTask.status === 'PENDING' || selectedTask.status === 'RETRYING'
-    ) {
-      <button type="button" (click)="cancelTask(selectedTask.id)">
-        Cancel task
-      </button>
-    }
-  </section>
+  @if ( selectedTask.status === 'PENDING' || selectedTask.status === 'RETRYING'
+  ) {
+  <button type="button" (click)="cancelTask(selectedTask.id)">
+    Cancel task
+  </button>
+  }
+</section>
 } @else {
-  <p class="message">Loading task detail...</p>
+<p class="message">Loading task detail...</p>
 }

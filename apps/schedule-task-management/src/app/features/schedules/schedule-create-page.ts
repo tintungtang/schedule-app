@@ -18,25 +18,10 @@ import {
   TaskType,
 } from '../../models/schedule-task.model';
 import { ScheduleService } from '../../services/schedule.service';
-
-type FileReadPayloadForm = FormGroup<{
-  filePath: FormControl<string>;
-}>;
-
-type FileImportPayloadForm = FormGroup<{
-  filesText: FormControl<string>;
-}>;
-
-type FormFillPayloadForm = FormGroup<{
-  template: FormControl<string>;
-  dataJson: FormControl<string>;
-}>;
-
-type EmailPayloadForm = FormGroup<{
-  toText: FormControl<string>;
-  subject: FormControl<string>;
-  body: FormControl<string>;
-}>;
+import { EmailPayloadComponent } from './payload-forms/email-payload';
+import { FileImportPayloadComponent } from './payload-forms/file-import-payload';
+import { FileReadPayloadComponent } from './payload-forms/file-read-payload';
+import { FormFillPayloadComponent } from './payload-forms/form-fill-payload';
 
 type ScheduleCreateForm = FormGroup<{
   taskType: FormControl<TaskType>;
@@ -44,18 +29,27 @@ type ScheduleCreateForm = FormGroup<{
   cronExpr: FormControl<string>;
   maxRetry: FormControl<number>;
   timeoutSeconds: FormControl<number>;
-  fileRead: FileReadPayloadForm;
-  fileImport: FileImportPayloadForm;
-  formFill: FormFillPayloadForm;
-  email: EmailPayloadForm;
+  payload: FormControl<ApiJsonObject>;
 }>;
 
 const INTEGER_PATTERN = /^\d+$/;
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CRON_FIELD_PATTERN = /^[\d*/,\-?LW#A-Z]+$/i;
+const DEFAULT_PAYLOADS: Record<TaskType, ApiJsonObject> = {
+  [TaskType.FILE_READ]: { filePath: '' },
+  [TaskType.FILE_IMPORT]: { files: [] },
+  [TaskType.FORM_FILL]: { template: '', data: {} },
+  [TaskType.EMAIL]: { to: [], subject: '', body: '' },
+};
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [
+    EmailPayloadComponent,
+    FileImportPayloadComponent,
+    FileReadPayloadComponent,
+    FormFillPayloadComponent,
+    ReactiveFormsModule,
+    RouterLink,
+  ],
   templateUrl: './schedule-create-page.html',
   styleUrl: './schedule-create-page.scss',
 })
@@ -100,51 +94,21 @@ export class ScheduleCreatePage {
           Validators.max(86400),
         ],
       }),
-      fileRead: new FormGroup({
-        filePath: new FormControl('', {
-          nonNullable: true,
-          validators: [Validators.required, trimmedLengthValidator(1, 500)],
-        }),
-      }),
-      fileImport: new FormGroup({
-        filesText: new FormControl('', {
-          nonNullable: true,
-          validators: [pathListValidator()],
-        }),
-      }),
-      formFill: new FormGroup({
-        template: new FormControl('', {
-          nonNullable: true,
-          validators: [Validators.required],
-        }),
-        dataJson: new FormControl('{}', {
-          nonNullable: true,
-          validators: [jsonObjectValidator()],
-        }),
-      }),
-      email: new FormGroup({
-        toText: new FormControl('', {
-          nonNullable: true,
-          validators: [emailListValidator()],
-        }),
-        subject: new FormControl('', {
-          nonNullable: true,
-          validators: [Validators.required, trimmedLengthValidator(1, 160)],
-        }),
-        body: new FormControl('', {
-          nonNullable: true,
-          validators: [Validators.required],
-        }),
+      payload: new FormControl(defaultPayloadFor(TaskType.FILE_READ), {
+        nonNullable: true,
       }),
     },
     { validators: [singleScheduleModeValidator()] },
   );
 
   constructor() {
-    this.activatePayloadGroup(this.form.controls.taskType.value);
     this.form.controls.taskType.valueChanges
       .pipe(takeUntilDestroyed())
-      .subscribe((taskType) => this.activatePayloadGroup(taskType));
+      .subscribe((taskType) => {
+        this.form.controls.payload.setValue(defaultPayloadFor(taskType));
+        this.form.controls.payload.markAsPristine();
+        this.form.controls.payload.markAsUntouched();
+      });
   }
 
   protected submit() {
@@ -230,28 +194,11 @@ export class ScheduleCreatePage {
     return null;
   }
 
-  private activatePayloadGroup(taskType: TaskType) {
-    const groups = {
-      [TaskType.FILE_READ]: this.form.controls.fileRead,
-      [TaskType.FILE_IMPORT]: this.form.controls.fileImport,
-      [TaskType.FORM_FILL]: this.form.controls.formFill,
-      [TaskType.EMAIL]: this.form.controls.email,
-    };
-
-    Object.entries(groups).forEach(([type, group]) => {
-      if (type === taskType) {
-        group.enable({ emitEvent: false });
-      } else {
-        group.disable({ emitEvent: false });
-      }
-    });
-  }
-
   private toRequest(): CreateScheduleTaskRequest {
     const value = this.form.getRawValue();
     const request: CreateScheduleTaskRequest = {
       type: value.taskType,
-      payload: this.payloadFor(value.taskType),
+      payload: value.payload,
       maxRetry: value.maxRetry,
       timeoutSeconds: value.timeoutSeconds,
     };
@@ -266,44 +213,6 @@ export class ScheduleCreatePage {
 
     return request;
   }
-
-  private payloadFor(taskType: TaskType): ApiJsonObject {
-    const value = this.form.getRawValue();
-
-    switch (taskType) {
-      case TaskType.FILE_READ:
-        return {
-          filePath: value.fileRead.filePath.trim(),
-        };
-      case TaskType.FILE_IMPORT:
-        return {
-          files: splitList(value.fileImport.filesText),
-        };
-      case TaskType.FORM_FILL:
-        return {
-          template: value.formFill.template,
-          data: JSON.parse(value.formFill.dataJson) as ApiJsonObject,
-        };
-      case TaskType.EMAIL:
-        return {
-          to: splitList(value.email.toText),
-          subject: value.email.subject.trim(),
-          body: value.email.body,
-        };
-    }
-  }
-}
-
-function trimmedLengthValidator(min: number, max: number): ValidatorFn {
-  return (control: AbstractControl<string>): ValidationErrors | null => {
-    const length = control.value.trim().length;
-
-    if (length < min || length > max) {
-      return { trimmedLength: { min, max } };
-    }
-
-    return null;
-  };
 }
 
 function futureDateTimeValidator(): ValidatorFn {
@@ -335,38 +244,6 @@ function cronExpressionValidator(): ValidatorFn {
   };
 }
 
-function jsonObjectValidator(): ValidatorFn {
-  return (control: AbstractControl<string>): ValidationErrors | null => {
-    try {
-      const parsed = JSON.parse(control.value);
-
-      return typeof parsed === 'object' &&
-        parsed !== null &&
-        !Array.isArray(parsed)
-        ? null
-        : { jsonObject: true };
-    } catch {
-      return { jsonObject: true };
-    }
-  };
-}
-
-function pathListValidator(): ValidatorFn {
-  return (control: AbstractControl<string>): ValidationErrors | null =>
-    splitList(control.value).length > 0 ? null : { pathList: true };
-}
-
-function emailListValidator(): ValidatorFn {
-  return (control: AbstractControl<string>): ValidationErrors | null => {
-    const recipients = splitList(control.value);
-
-    return recipients.length > 0 &&
-      recipients.every((recipient) => EMAIL_PATTERN.test(recipient))
-      ? null
-      : { emailList: true };
-  };
-}
-
 function singleScheduleModeValidator(): ValidatorFn {
   return (control: AbstractControl): ValidationErrors | null => {
     const scheduleAt = control.get('scheduleAt')?.value;
@@ -376,9 +253,8 @@ function singleScheduleModeValidator(): ValidatorFn {
   };
 }
 
-function splitList(value: string) {
-  return value
-    .split(/[\n,]/)
-    .map((item) => item.trim())
-    .filter(Boolean);
+function defaultPayloadFor(taskType: TaskType): ApiJsonObject {
+  return JSON.parse(
+    JSON.stringify(DEFAULT_PAYLOADS[taskType]),
+  ) as ApiJsonObject;
 }

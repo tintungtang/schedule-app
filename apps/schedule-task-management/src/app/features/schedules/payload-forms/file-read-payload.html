@@ -1,0 +1,9 @@
+<div class="grid" [formGroup]="form">
+  <label class="wide">
+    <span>File path</span>
+    <input type="text" formControlName="filePath" (blur)="touch()" />
+    @if (errorFor(controls.filePath, 'File path'); as error) {
+    <small>{{ error }}</small>
+    }
+  </label>
+</div>

@@ -1,8 +1,4 @@
-<aside
-  id="app-sidebar"
-  class="sidebar"
-  [class.open]="isOpen()"
->
+<aside id="app-sidebar" class="sidebar" [class.open]="isOpen()">
   <a class="brand" routerLink="/dashboard" (click)="navigate.emit()">
     <span class="brand-mark">ST</span>
     <span>
@@ -13,14 +9,14 @@
 
   <nav aria-label="Primary navigation">
     @for (item of navItems(); track item.path) {
-      <a
-        [routerLink]="item.path"
-        routerLinkActive="active"
-        [routerLinkActiveOptions]="{ exact: item.path === '/dashboard' }"
-        (click)="navigate.emit()"
-      >
-        {{ item.label }}
-      </a>
+    <a
+      [routerLink]="item.path"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: item.path === '/dashboard' }"
+      (click)="navigate.emit()"
+    >
+      {{ item.label }}
+    </a>
     }
   </nav>
 </aside>

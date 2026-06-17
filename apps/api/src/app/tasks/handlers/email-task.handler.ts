@@ -50,10 +50,7 @@ export class EmailTaskHandler implements TaskHandler {
     }
 
     const to = payload.to.map((recipient, index) => {
-      if (
-        typeof recipient !== 'string' ||
-        !this.emailPattern.test(recipient)
-      ) {
+      if (typeof recipient !== 'string' || !this.emailPattern.test(recipient)) {
         throw new Error(
           `Invalid EMAIL payload: to[${index}] must be a valid email address.`,
         );

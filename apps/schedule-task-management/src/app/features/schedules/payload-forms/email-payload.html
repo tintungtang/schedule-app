@@ -1,0 +1,25 @@
+<div class="grid" [formGroup]="form">
+  <label class="wide">
+    <span>Recipients</span>
+    <textarea rows="4" formControlName="toText" (blur)="touch()"></textarea>
+    @if (errorFor(controls.toText, 'Recipients'); as error) {
+    <small>{{ error }}</small>
+    }
+  </label>
+
+  <label class="wide">
+    <span>Subject</span>
+    <input type="text" formControlName="subject" (blur)="touch()" />
+    @if (errorFor(controls.subject, 'Subject'); as error) {
+    <small>{{ error }}</small>
+    }
+  </label>
+
+  <label class="wide">
+    <span>Body</span>
+    <textarea rows="8" formControlName="body" (blur)="touch()"></textarea>
+    @if (errorFor(controls.body, 'Body'); as error) {
+    <small>{{ error }}</small>
+    }
+  </label>
+</div>
