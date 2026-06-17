@@ -1,0 +1,15 @@
+<main class="login-page">
+  <section class="login-panel">
+    <p>Authentication</p>
+    <h1>Login placeholder</h1>
+    <p class="summary">
+      Sign-in will be connected here when authentication is introduced.
+    </p>
+
+    @if (auth.isAuthenticated()) {
+    <a routerLink="/dashboard" class="primary-action">Continue to dashboard</a>
+    } @else {
+    <button type="button" disabled>Login coming soon</button>
+    }
+  </section>
+</main>
