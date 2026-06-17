@@ -7,7 +7,7 @@ NestJS API for creating and executing schedule tasks.
 ```bash
 npm install
 cp .env.example .env
-docker compose up -d postgres mailhog
+docker-compose up -d postgres mailhog
 npx prisma generate
 npx prisma migrate deploy
 npx nx serve api
@@ -40,7 +40,7 @@ npx nx run api:lint
 
 ```bash
 cp .env.example .env
-docker compose up --build
+docker-compose up --build
 ```
 
 The API container waits for PostgreSQL, applies Prisma migrations, and starts

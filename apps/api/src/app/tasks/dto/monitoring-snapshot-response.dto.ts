@@ -3,19 +3,19 @@ import { ApiProperty } from '@nestjs/swagger';
 import { ScheduleTaskResponseDto } from './schedule-task-response.dto';
 
 export class TaskLogResponseDto {
-  @ApiProperty()
+  @ApiProperty({ type: String })
   id!: string;
 
-  @ApiProperty()
+  @ApiProperty({ type: String })
   taskId!: string;
 
-  @ApiProperty({ nullable: true })
+  @ApiProperty({ type: String, nullable: true })
   executionId!: string | null;
 
-  @ApiProperty({ nullable: true })
+  @ApiProperty({ type: String, nullable: true })
   correlationId!: string | null;
 
-  @ApiProperty()
+  @ApiProperty({ type: String })
   message!: string;
 
   @ApiProperty({
@@ -24,15 +24,15 @@ export class TaskLogResponseDto {
   })
   level!: 'DEBUG' | 'INFO' | 'WARN' | 'ERROR';
 
-  @ApiProperty()
+  @ApiProperty({ type: String, format: 'date-time' })
   createdAt!: Date;
 }
 
 export class TaskExecutionResponseDto {
-  @ApiProperty()
+  @ApiProperty({ type: String })
   id!: string;
 
-  @ApiProperty()
+  @ApiProperty({ type: String })
   taskId!: string;
 
   @ApiProperty({
@@ -55,19 +55,19 @@ export class TaskExecutionResponseDto {
     | 'CANCELED'
     | 'CANCELLED';
 
-  @ApiProperty({ nullable: true })
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
   startedAt!: Date | null;
 
-  @ApiProperty({ nullable: true })
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
   finishedAt!: Date | null;
 
-  @ApiProperty({ nullable: true })
+  @ApiProperty({ type: String, nullable: true })
   errorCode!: string | null;
 
-  @ApiProperty({ nullable: true })
+  @ApiProperty({ type: String, nullable: true })
   errorMessage!: string | null;
 
-  @ApiProperty({ nullable: true })
+  @ApiProperty({ type: Object, nullable: true })
   result!: unknown | null;
 
   @ApiProperty({ type: () => [TaskLogResponseDto], required: false })

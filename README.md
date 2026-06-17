@@ -44,7 +44,7 @@ Non-functional requirements:
 
 ```bash
 npm install
-docker compose -f docker-compose.dev.yml up -d
+npm run compose:dev:up
 npm exec nx serve api
 ```
 
@@ -58,19 +58,19 @@ connection string at startup.
 Start PostgreSQL:
 
 ```bash
-docker compose -f docker-compose.dev.yml up -d
+npm run compose:dev:up
 ```
 
 Stop PostgreSQL:
 
 ```bash
-docker compose -f docker-compose.dev.yml down
+npm run compose:dev:down
 ```
 
 Stop PostgreSQL and remove local data:
 
 ```bash
-docker compose -f docker-compose.dev.yml down -v
+docker-compose -f docker-compose.dev.yml down -v
 ```
 
 The development database uses a Docker volume named `postgres_data`, so data
@@ -79,8 +79,8 @@ persists across container restarts unless you run `down -v`.
 Verify the container and health check:
 
 ```bash
-docker compose -f docker-compose.dev.yml ps
-docker compose -f docker-compose.dev.yml logs postgres
+npm run compose:dev:ps
+npm run compose:dev:logs
 docker exec schedule-postgres pg_isready -U scheduler -d scheduler_db
 ```
 
@@ -109,7 +109,7 @@ DATABASE_PASSWORD=scheduler
 
 ```bash
 cp .env.example .env
-docker compose up --build
+docker-compose up --build
 ```
 
 Compose starts:

@@ -4,7 +4,7 @@ export class HealthResponseDto {
   @ApiProperty({ enum: ['ok'], example: 'ok' })
   status!: 'ok';
 
-  @ApiProperty({ example: '2026-07-01T09:00:00.000Z' })
+  @ApiProperty({ type: String, example: '2026-07-01T09:00:00.000Z' })
   timestamp!: string;
 }
 
@@ -23,6 +23,6 @@ export class ReadyResponseDto {
     database: 'up' | 'down';
   };
 
-  @ApiProperty({ example: '2026-07-01T09:00:00.000Z' })
+  @ApiProperty({ type: String, example: '2026-07-01T09:00:00.000Z' })
   timestamp!: string;
 }

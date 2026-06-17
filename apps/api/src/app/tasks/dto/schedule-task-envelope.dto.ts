@@ -5,23 +5,23 @@ import { MonitoringSnapshotResponseDto } from './monitoring-snapshot-response.dt
 import { ScheduleTaskResponseDto } from './schedule-task-response.dto';
 
 export class PaginationMetaDto {
-  @ApiProperty({ example: 1 })
+  @ApiProperty({ type: Number, example: 1 })
   page!: number;
 
-  @ApiProperty({ example: 10 })
+  @ApiProperty({ type: Number, example: 10 })
   pageSize!: number;
 
-  @ApiProperty({ example: 42 })
+  @ApiProperty({ type: Number, example: 42 })
   total!: number;
 
-  @ApiProperty({ example: 5 })
+  @ApiProperty({ type: Number, example: 5 })
   totalPages!: number;
 }
 
 export class IdempotentScheduleResponseMetaDto {
   [key: string]: unknown;
 
-  @ApiProperty()
+  @ApiProperty({ type: Boolean })
   idempotentReplay!: boolean;
 }
 
@@ -33,7 +33,7 @@ export class ListSchedulesResponseMetaDto {
 }
 
 export class ScheduleTaskEnvelopeDto extends ApiResponseDto<ScheduleTaskResponseDto> {
-  @ApiProperty()
+  @ApiProperty({ type: Boolean })
   success!: boolean;
 
   @ApiProperty({ type: () => ScheduleTaskResponseDto })
@@ -48,7 +48,7 @@ export class IdempotentScheduleTaskEnvelopeDto extends ScheduleTaskEnvelopeDto {
 export class ScheduleTaskListEnvelopeDto extends ApiResponseDto<
   ScheduleTaskResponseDto[]
 > {
-  @ApiProperty()
+  @ApiProperty({ type: Boolean })
   success!: boolean;
 
   @ApiProperty({ type: () => [ScheduleTaskResponseDto] })
@@ -59,7 +59,7 @@ export class ScheduleTaskListEnvelopeDto extends ApiResponseDto<
 }
 
 export class MonitoringSnapshotEnvelopeDto extends ApiResponseDto<MonitoringSnapshotResponseDto> {
-  @ApiProperty()
+  @ApiProperty({ type: Boolean })
   success!: boolean;
 
   @ApiProperty({ type: () => MonitoringSnapshotResponseDto })

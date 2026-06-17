@@ -1,22 +1,22 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class ApiResponseDto<T> {
-  @ApiProperty()
+  @ApiProperty({ type: Boolean })
   success!: boolean;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ type: Object })
   data?: T;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ type: Object })
   error?: {
     code: string;
     message: string;
     details?: unknown;
   };
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ type: Object })
   meta?: Record<string, unknown>;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ type: String })
   correlationId?: string;
 }

@@ -16,30 +16,33 @@ export class PushScheduleTaskDto {
   @IsEnum(TaskType)
   type!: TaskType;
 
-  @ApiProperty({ example: { to: 'user@example.com', templateId: 'welcome' } })
+  @ApiProperty({
+    type: Object,
+    example: { to: 'user@example.com', templateId: 'welcome' },
+  })
   @IsObject()
   payload!: Prisma.InputJsonObject;
 
-  @ApiPropertyOptional({ example: 'email:welcome:usr_456' })
+  @ApiPropertyOptional({ type: String, example: 'email:welcome:usr_456' })
   @IsOptional()
   @IsString()
   @MaxLength(180)
   idempotencyKey?: string;
 
-  @ApiPropertyOptional({ default: 3 })
+  @ApiPropertyOptional({ type: Number, default: 3 })
   @IsOptional()
   @IsInt()
   @Min(0)
   maxRetry?: number;
 
-  @ApiPropertyOptional({ default: 60 })
+  @ApiPropertyOptional({ type: Number, default: 60 })
   @IsOptional()
   @IsInt()
   @Min(0)
   @Max(86400)
   retryDelaySeconds?: number;
 
-  @ApiPropertyOptional({ default: 300 })
+  @ApiPropertyOptional({ type: Number, default: 300 })
   @IsOptional()
   @IsInt()
   @Min(1)

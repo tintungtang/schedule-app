@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { TaskStatus, TaskType } from '@prisma/client';
 
 export class ScheduleTaskResponseDto {
-  @ApiProperty()
+  @ApiProperty({ type: String })
   id!: string;
 
   @ApiProperty({ enum: TaskType })
@@ -11,33 +11,33 @@ export class ScheduleTaskResponseDto {
   @ApiProperty({ enum: TaskStatus })
   status!: TaskStatus;
 
-  @ApiProperty()
+  @ApiProperty({ type: Object })
   payload!: unknown;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ type: String, format: 'date-time', nullable: true })
   scheduleAt?: Date | null;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ type: String, nullable: true })
   cronExpr?: string | null;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ type: String, nullable: true })
   idempotencyKey?: string | null;
 
-  @ApiProperty()
+  @ApiProperty({ type: Number })
   retryCount!: number;
 
-  @ApiProperty()
+  @ApiProperty({ type: Number })
   maxRetry!: number;
 
-  @ApiProperty()
+  @ApiProperty({ type: Number })
   retryDelaySeconds!: number;
 
-  @ApiProperty()
+  @ApiProperty({ type: Number })
   timeoutSeconds!: number;
 
-  @ApiProperty()
+  @ApiProperty({ type: String, format: 'date-time' })
   createdAt!: Date;
 
-  @ApiProperty()
+  @ApiProperty({ type: String, format: 'date-time' })
   updatedAt!: Date;
 }

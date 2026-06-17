@@ -17,47 +17,57 @@ export class CreateScheduleTaskDto {
   @IsEnum(TaskType)
   type!: TaskType;
 
-  @ApiProperty({ example: { appointmentId: 'apt_123', userId: 'usr_456' } })
+  @ApiProperty({
+    type: Object,
+    example: { appointmentId: 'apt_123', userId: 'usr_456' },
+  })
   @IsObject()
   payload!: Prisma.InputJsonObject;
 
-  @ApiPropertyOptional({ example: '2026-07-01T09:00:00.000Z' })
+  @ApiPropertyOptional({
+    type: String,
+    format: 'date-time',
+    example: '2026-07-01T09:00:00.000Z',
+  })
   @IsOptional()
   @IsDateString()
   scheduleAt?: string;
 
-  @ApiPropertyOptional({ example: '*/15 * * * *' })
+  @ApiPropertyOptional({ type: String, example: '*/15 * * * *' })
   @IsOptional()
   @IsString()
   @MaxLength(120)
   cronExpr?: string;
 
-  @ApiPropertyOptional({ example: 'send-reminder-email:apt_123' })
+  @ApiPropertyOptional({
+    type: String,
+    example: 'send-reminder-email:apt_123',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(180)
   idempotencyKey?: string;
 
-  @ApiPropertyOptional({ default: 0 })
+  @ApiPropertyOptional({ type: Number, default: 0 })
   @IsOptional()
   @IsInt()
   @Min(0)
   retryCount?: number;
 
-  @ApiPropertyOptional({ default: 3 })
+  @ApiPropertyOptional({ type: Number, default: 3 })
   @IsOptional()
   @IsInt()
   @Min(0)
   maxRetry?: number;
 
-  @ApiPropertyOptional({ default: 60 })
+  @ApiPropertyOptional({ type: Number, default: 60 })
   @IsOptional()
   @IsInt()
   @Min(0)
   @Max(86400)
   retryDelaySeconds?: number;
 
-  @ApiPropertyOptional({ default: 300 })
+  @ApiPropertyOptional({ type: Number, default: 300 })
   @IsOptional()
   @IsInt()
   @Min(1)

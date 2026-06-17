@@ -13,14 +13,14 @@ import {
 } from 'class-validator';
 
 export class ListScheduleTasksQueryDto {
-  @ApiPropertyOptional({ default: 1, minimum: 1 })
+  @ApiPropertyOptional({ type: Number, default: 1, minimum: 1 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
   page?: number = 1;
 
-  @ApiPropertyOptional({ default: 10, minimum: 1, maximum: 100 })
+  @ApiPropertyOptional({ type: Number, default: 10, minimum: 1, maximum: 100 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -28,7 +28,7 @@ export class ListScheduleTasksQueryDto {
   @Max(100)
   pageSize?: number = 10;
 
-  @ApiPropertyOptional({ maxLength: 120 })
+  @ApiPropertyOptional({ type: String, maxLength: 120 })
   @IsOptional()
   @IsString()
   @MaxLength(120)

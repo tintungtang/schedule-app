@@ -49,6 +49,9 @@
     "serve": {
       "continuous": true,
       "executor": "@angular/build:dev-server",
+      "options": {
+        "proxyConfig": "apps/schedule-task-management/proxy.conf.dev.json"
+      },
       "configurations": {
         "production": {
           "buildTarget": "schedule-task-management:build:production"
