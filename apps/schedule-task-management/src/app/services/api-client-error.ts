@@ -51,7 +51,10 @@ export function toApiClientError(error: unknown): ApiClientError {
 
   if (error instanceof HttpErrorResponse) {
     const apiError = readApiError(error.error);
-    const correlationId = readCorrelationId(error.error);
+    const correlationId =
+      readCorrelationId(error.error) ??
+      error.headers.get('x-correlation-id') ??
+      undefined;
 
     if (apiError) {
       return new ApiClientError({
@@ -68,11 +71,8 @@ export function toApiClientError(error: unknown): ApiClientError {
     return new ApiClientError({
       kind: error.status === 0 ? 'network' : 'http',
       status: error.status,
-      code: error.status === 0 ? 'NETWORK_ERROR' : `HTTP_${error.status}`,
-      message:
-        error.status === 0
-          ? 'Unable to reach the API.'
-          : error.message || 'The API request failed.',
+      code: mapHttpStatusToCode(error.status),
+      message: mapHttpStatusToMessage(error.status, error.message),
       correlationId,
       cause: error,
     });
@@ -119,6 +119,40 @@ function readCorrelationId(value: unknown): string | undefined {
   const correlationId = value['correlationId'];
 
   return typeof correlationId === 'string' ? correlationId : undefined;
+}
+
+function mapHttpStatusToCode(status: number) {
+  switch (status) {
+    case 0:
+      return 'NETWORK_ERROR';
+    case 400:
+      return 'BAD_REQUEST';
+    case 404:
+      return 'NOT_FOUND';
+    case 409:
+      return 'CONFLICT';
+    case 500:
+      return 'INTERNAL_SERVER_ERROR';
+    default:
+      return `HTTP_${status}`;
+  }
+}
+
+function mapHttpStatusToMessage(status: number, fallbackMessage?: string) {
+  switch (status) {
+    case 0:
+      return 'Unable to reach the API.';
+    case 400:
+      return 'Please check your request and try again.';
+    case 404:
+      return 'The requested resource was not found.';
+    case 409:
+      return 'This request conflicts with the current data.';
+    case 500:
+      return 'Something went wrong on the server. Please try again later.';
+    default:
+      return fallbackMessage || 'The API request failed.';
+  }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

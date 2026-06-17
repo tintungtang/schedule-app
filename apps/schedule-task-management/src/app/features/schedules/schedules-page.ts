@@ -170,7 +170,6 @@ export class SchedulesPage {
       .catch(() => {
         const message = 'Unable to cancel schedule.';
         this.schedules.setError(message);
-        this.notifications.error(message);
       });
   }
 

@@ -10,11 +10,20 @@ import {
 import { provideRouter } from '@angular/router';
 import { appRoutes } from './app.routes';
 import { apiPrefixInterceptor } from './core/api-prefix.interceptor';
+import { CorrelationInterceptor } from './core/correlation.interceptor';
+import { ErrorInterceptor } from './core/error.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideHttpClient(withFetch(), withInterceptors([apiPrefixInterceptor])),
+    provideHttpClient(
+      withFetch(),
+      withInterceptors([
+        apiPrefixInterceptor,
+        CorrelationInterceptor,
+        ErrorInterceptor,
+      ]),
+    ),
     provideRouter(appRoutes),
   ],
 };
