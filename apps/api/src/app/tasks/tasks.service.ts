@@ -43,6 +43,10 @@ export class TasksService {
     return this.scheduleTaskRepository.findAll(query);
   }
 
+  monitoringSnapshot() {
+    return this.scheduleTaskRepository.findMonitoringSnapshot();
+  }
+
   async findOne(id: string) {
     const task = await this.scheduleTaskRepository.findById(id);
 

@@ -20,6 +20,7 @@ export class AppLayoutComponent {
     { label: 'Dashboard', path: '/dashboard' },
     { label: 'Schedule Tasks', path: '/schedules' },
     { label: 'Task Executions', path: '/task-executions' },
+    { label: 'Monitoring', path: '/monitoring' },
     { label: 'Settings', path: '/settings' },
   ] satisfies NavigationItem[];
 

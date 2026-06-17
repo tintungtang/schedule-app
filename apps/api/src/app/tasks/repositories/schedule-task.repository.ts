@@ -96,6 +96,46 @@ export class ScheduleTaskRepository {
     });
   }
 
+  async findMonitoringSnapshot() {
+    const [runningTasks, failedTasks, recentExecutions] =
+      await this.prisma.$transaction([
+        this.prisma.scheduleTask.findMany({
+          where: { status: TaskStatus.RUNNING },
+          orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
+          include: {
+            executions: {
+              orderBy: [{ startedAt: 'desc' }, { id: 'asc' }],
+              take: 1,
+            },
+          },
+        }),
+        this.prisma.scheduleTask.findMany({
+          where: { status: TaskStatus.FAILED },
+          orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
+          take: 10,
+          include: {
+            executions: {
+              orderBy: [{ startedAt: 'desc' }, { id: 'asc' }],
+              take: 1,
+            },
+          },
+        }),
+        this.prisma.taskExecution.findMany({
+          orderBy: [{ startedAt: 'desc' }, { id: 'asc' }],
+          take: 10,
+          include: {
+            task: true,
+          },
+        }),
+      ]);
+
+    return {
+      runningTasks,
+      failedTasks,
+      recentExecutions,
+    };
+  }
+
   findDueTasks(now = new Date()) {
     return this.prisma.scheduleTask.findMany({
       where: {

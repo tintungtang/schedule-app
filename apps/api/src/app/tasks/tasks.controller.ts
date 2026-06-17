@@ -85,6 +85,14 @@ export class TasksController {
     });
   }
 
+  @Get('monitoring')
+  @ApiOkResponse({
+    description: 'Schedule task monitoring snapshot returned.',
+  })
+  async monitoring() {
+    return this.success(await this.tasksService.monitoringSnapshot());
+  }
+
   @Get(':id')
   @ApiOkResponse({
     description: 'Schedule task returned.',

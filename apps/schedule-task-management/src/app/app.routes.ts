@@ -35,6 +35,13 @@ export const appRoutes: Route[] = [
           ),
       },
       {
+        path: 'monitoring',
+        loadComponent: () =>
+          import('./features/monitoring/monitoring-page').then(
+            (m) => m.MonitoringPage,
+          ),
+      },
+      {
         path: 'settings',
         loadComponent: () =>
           import('./features/settings/settings-page').then(

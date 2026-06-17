@@ -72,6 +72,20 @@ export interface TaskExecution {
   logs?: TaskLog[];
 }
 
+export interface MonitoredTask extends ScheduleTask {
+  executions: TaskExecution[];
+}
+
+export interface RecentTaskExecution extends TaskExecution {
+  task: ScheduleTask;
+}
+
+export interface MonitoringSnapshot {
+  runningTasks: MonitoredTask[];
+  failedTasks: MonitoredTask[];
+  recentExecutions: RecentTaskExecution[];
+}
+
 export interface TaskLog {
   id: string;
   taskId: string;
@@ -179,3 +193,5 @@ export type ListSchedulesResponse = ApiResponse<ScheduleTask[]> & {
 export type GetScheduleResponse = ScheduleResponse;
 
 export type CancelScheduleResponse = ScheduleResponse;
+
+export type MonitoringSnapshotResponse = ApiResponse<MonitoringSnapshot>;

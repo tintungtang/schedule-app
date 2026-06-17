@@ -1,0 +1,155 @@
+<header class="page-header">
+  <div>
+    <p>Live Operations</p>
+    <h1>Monitoring</h1>
+  </div>
+  <div class="refresh-meta">
+    <span>Auto refresh: 10s</span>
+    <span>Last updated {{ formatDate(lastRefreshedAt()) }}</span>
+    <button type="button" [disabled]="refreshing()" (click)="refreshNow()">
+      {{ refreshing() ? 'Refreshing...' : 'Refresh' }}
+    </button>
+  </div>
+</header>
+
+@if (error()) {
+<section class="state-panel error-state" role="alert">
+  <div>
+    <h2>Monitoring unavailable</h2>
+    <p>{{ error() }}</p>
+  </div>
+  <button type="button" (click)="refreshNow()">Retry</button>
+</section>
+}
+
+<section class="summary" aria-label="Monitoring summary">
+  <article class="summary-card running">
+    <span>Running Tasks</span>
+    <strong>{{ runningTasks().length }}</strong>
+  </article>
+  <article class="summary-card failed">
+    <span>Failed Tasks</span>
+    <strong>{{ failedTasks().length }}</strong>
+  </article>
+  <article class="summary-card recent">
+    <span>Recent Executions</span>
+    <strong>{{ recentExecutions().length }}</strong>
+  </article>
+</section>
+
+@if (!error()) { @if (loading()) {
+<section class="state-panel loading-state">
+  <h2>Loading monitoring data</h2>
+  <p>Collecting task and execution status.</p>
+</section>
+} @else if (!hasActivity()) {
+<section class="state-panel empty-state">
+  <h2>No active monitoring events</h2>
+  <p>Running tasks, failures, and recent executions will appear here.</p>
+</section>
+} @else {
+<section class="monitoring-grid">
+  <article class="panel">
+    <div class="panel-heading">
+      <div>
+        <p>In Progress</p>
+        <h2>Running Tasks</h2>
+      </div>
+      <span>{{ runningTasks().length }}</span>
+    </div>
+
+    @if (runningTasks().length === 0) {
+    <p class="empty-row">No tasks are running.</p>
+    } @else {
+    <div class="task-list">
+      @for (task of runningTasks(); track task.id) {
+      <div class="task-row">
+        <div>
+          <div class="row-title">
+            <code>{{ task.id }}</code>
+            <app-status-badge [status]="task.status"></app-status-badge>
+          </div>
+          <p>
+            {{ task.type }} started {{
+            formatDate(latestExecution(task)?.startedAt ?? task.updatedAt) }}
+          </p>
+        </div>
+        <small>{{ retryInfo(task) }}</small>
+      </div>
+      }
+    </div>
+    }
+  </article>
+
+  <article class="panel">
+    <div class="panel-heading">
+      <div>
+        <p>Needs Attention</p>
+        <h2>Failed Tasks</h2>
+      </div>
+      <span>{{ failedTasks().length }}</span>
+    </div>
+
+    @if (failedTasks().length === 0) {
+    <p class="empty-row">No failed tasks.</p>
+    } @else {
+    <div class="task-list">
+      @for (task of failedTasks(); track task.id) {
+      <div class="task-row failed-row">
+        <div>
+          <div class="row-title">
+            <code>{{ task.id }}</code>
+            <app-status-badge [status]="task.status"></app-status-badge>
+          </div>
+          <p>{{ failureDetails(task) }}</p>
+        </div>
+        <small>{{ retryInfo(task) }}</small>
+      </div>
+      }
+    </div>
+    }
+  </article>
+</section>
+
+<section class="panel recent-executions">
+  <div class="panel-heading">
+    <div>
+      <p>Latest Activity</p>
+      <h2>Recent Executions</h2>
+    </div>
+    <span>{{ recentExecutions().length }}</span>
+  </div>
+
+  @if (recentExecutions().length === 0) {
+  <p class="empty-row">No task executions have been recorded.</p>
+  } @else {
+  <div class="execution-table" role="table" aria-label="Recent executions">
+    <div class="table-header" role="row">
+      <span role="columnheader">Execution</span>
+      <span role="columnheader">Task</span>
+      <span role="columnheader">Status</span>
+      <span role="columnheader">Duration</span>
+      <span role="columnheader">Finished</span>
+    </div>
+    @for (execution of recentExecutions(); track execution.id) {
+    <div class="table-row" role="row">
+      <code role="cell">{{ execution.id }}</code>
+      <span role="cell"
+        >{{ execution.task.type }} / {{ execution.task.id }}</span
+      >
+      <span role="cell">
+        <app-status-badge [status]="execution.status"></app-status-badge>
+      </span>
+      <span role="cell">{{ executionDuration(execution) }}</span>
+      <span role="cell">{{ formatDate(execution.finishedAt) }}</span>
+      @if (isFailed(execution.status)) {
+      <p role="cell" class="execution-error">
+        {{ execution.errorMessage || 'Execution failed without a message.' }}
+      </p>
+      }
+    </div>
+    }
+  </div>
+  }
+</section>
+} }

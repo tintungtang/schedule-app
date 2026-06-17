@@ -12,6 +12,7 @@ import {
   ListSchedulesRequest,
   GetScheduleResponse,
   ListSchedulesResponse,
+  MonitoringSnapshotResponse,
   PushScheduleTaskRequest,
   PushScheduleTaskResponse,
 } from '../models/schedule-task.model';
@@ -62,6 +63,12 @@ export class ScheduleApiService {
   getSchedule(request: GetScheduleRequest): Observable<GetScheduleResponse> {
     return this.request(
       this.http.get<GetScheduleResponse>(`/schedules/${request.id}`),
+    );
+  }
+
+  getMonitoringSnapshot(): Observable<MonitoringSnapshotResponse> {
+    return this.request(
+      this.http.get<MonitoringSnapshotResponse>('/schedules/monitoring'),
     );
   }
 

@@ -216,6 +216,46 @@ describe('Tasks smoke API', () => {
     });
   });
 
+  it('GET /api/schedules/monitoring returns running, failed, and recent executions', async () => {
+    const createResponse = await request(app.getHttpServer())
+      .post('/api/schedules/push')
+      .send({
+        type: TaskType.FILE_READ,
+        payload: { filePath: '/missing/file.txt' },
+        maxRetry: 0,
+      })
+      .expect(201);
+
+    await scheduler.runDueTasks();
+
+    const monitoringResponse = await request(app.getHttpServer())
+      .get('/api/schedules/monitoring')
+      .expect(200);
+
+    expect(monitoringResponse.body).toMatchObject({
+      success: true,
+      data: {
+        runningTasks: [],
+        failedTasks: [
+          {
+            id: createResponse.body.data.id,
+            status: TaskStatus.FAILED,
+          },
+        ],
+        recentExecutions: [
+          {
+            taskId: createResponse.body.data.id,
+            status: ExecutionStatus.FAILED,
+            task: {
+              id: createResponse.body.data.id,
+              type: TaskType.FILE_READ,
+            },
+          },
+        ],
+      },
+    });
+  });
+
   it('PATCH /api/schedules/:id/cancel cancels pending task', async () => {
     const createResponse = await request(app.getHttpServer())
       .post('/api/schedules')
@@ -396,6 +436,43 @@ class InMemoryScheduleTaskRepository {
         (task) => task.idempotencyKey === idempotencyKey,
       ) ?? null
     );
+  }
+
+  findMonitoringSnapshot() {
+    const executions = Array.from(this.executions.values()).map(
+      (execution) => ({
+        ...execution,
+        startedAt: null,
+        finishedAt: null,
+        errorCode: execution.errorCode ?? null,
+        errorMessage: execution.errorMessage ?? null,
+        result: execution.result ?? null,
+      }),
+    );
+    const tasks = Array.from(this.tasks.values());
+    const withLatestExecution = (task: ScheduleTask) => ({
+      ...task,
+      executions: executions
+        .filter((execution) => execution.taskId === task.id)
+        .slice(0, 1),
+    });
+
+    return Promise.resolve({
+      runningTasks: tasks
+        .filter((task) => task.status === TaskStatus.RUNNING)
+        .map(withLatestExecution),
+      failedTasks: tasks
+        .filter((task) => task.status === TaskStatus.FAILED)
+        .map(withLatestExecution),
+      recentExecutions: executions
+        .slice()
+        .reverse()
+        .slice(0, 10)
+        .map((execution) => ({
+          ...execution,
+          task: this.requireTask(execution.taskId),
+        })),
+    });
   }
 
   promoteDueRetryingTasks(now = new Date()) {
