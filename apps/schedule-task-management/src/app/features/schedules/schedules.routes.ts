@@ -7,6 +7,11 @@ export const scheduleRoutes: Route[] = [
       import('./schedules-page').then((m) => m.SchedulesPage),
   },
   {
+    path: 'new',
+    loadComponent: () =>
+      import('./schedule-create-page').then((m) => m.ScheduleCreatePage),
+  },
+  {
     path: ':id',
     loadComponent: () =>
       import('./schedule-detail-page').then((m) => m.ScheduleDetailPage),

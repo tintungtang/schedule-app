@@ -18,7 +18,9 @@
     font-size: clamp(1.75rem, 5vw, 2.5rem);
   }
 
-  > button {
+  > a {
+    display: inline-flex;
+    align-items: center;
     min-height: 2.5rem;
     padding: 0 1rem;
     border: 0;
@@ -26,6 +28,7 @@
     background: #0f766e;
     color: #ffffff;
     font-weight: 700;
+    text-decoration: none;
   }
 }
 
