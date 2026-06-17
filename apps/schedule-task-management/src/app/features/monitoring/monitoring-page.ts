@@ -9,12 +9,10 @@ import {
 import { firstValueFrom } from 'rxjs';
 
 import {
-  ExecutionStatus,
   MonitoredTask,
   MonitoringSnapshot,
   RecentTaskExecution,
   TaskExecution,
-  TaskStatus,
 } from '../../models/schedule-task.model';
 import { ScheduleApiService } from '../../services/schedule-api.service';
 import { StatusBadge } from '../../shared/status-badge';
@@ -86,7 +84,7 @@ export class MonitoringPage implements OnInit, OnDestroy {
   protected retryInfo(task: MonitoredTask) {
     const remainingRetries = Math.max(task.maxRetry - task.retryCount, 0);
 
-    if (task.status === TaskStatus.RETRYING && task.scheduleAt) {
+    if (task.status === 'RETRYING' && task.scheduleAt) {
       return `${task.retryCount} of ${task.maxRetry} attempted; next retry ${this.formatDate(task.scheduleAt)}`;
     }
 
@@ -126,8 +124,8 @@ export class MonitoringPage implements OnInit, OnDestroy {
     }).format(new Date(value));
   }
 
-  protected isFailed(status: ExecutionStatus | TaskStatus) {
-    return status === ExecutionStatus.FAILED || status === TaskStatus.FAILED;
+  protected isFailed(status: string) {
+    return status === 'FAILED';
   }
 
   private async loadSnapshot(isRefresh = false) {

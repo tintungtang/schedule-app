@@ -1,9 +1,12 @@
-import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, map, Observable, throwError, timeout } from 'rxjs';
 
 import {
-  ApiResponse,
+  type CreateScheduleTaskDto,
+  type PushScheduleTaskDto,
+  SchedulesApi,
+} from '../api/generated';
+import {
   CancelScheduleResponse,
   CancelScheduleRequest,
   CreateScheduleTaskRequest,
@@ -24,13 +27,15 @@ const REQUEST_TIMEOUT_MS = 15_000;
   providedIn: 'root',
 })
 export class ScheduleApiService {
-  private readonly http = inject(HttpClient);
+  private readonly schedulesApi = inject(SchedulesApi);
 
   createSchedule(
     request: CreateScheduleTaskRequest,
   ): Observable<CreateScheduleTaskResponse> {
     return this.request(
-      this.http.post<CreateScheduleTaskResponse>('/schedules', request),
+      this.schedulesApi.create({
+        createScheduleTaskDto: request as unknown as CreateScheduleTaskDto,
+      }, 'body'),
     );
   }
 
@@ -38,7 +43,9 @@ export class ScheduleApiService {
     request: PushScheduleTaskRequest,
   ): Observable<PushScheduleTaskResponse> {
     return this.request(
-      this.http.post<PushScheduleTaskResponse>('/schedules/push', request),
+      this.schedulesApi.push({
+        pushScheduleTaskDto: request as unknown as PushScheduleTaskDto,
+      }, 'body'),
     );
   }
 
@@ -46,44 +53,35 @@ export class ScheduleApiService {
     request: ListSchedulesRequest,
   ): Observable<ListSchedulesResponse> {
     return this.request(
-      this.http.get<ListSchedulesResponse>('/schedules', {
-        params: this.cleanParams({
-          page: request.page,
-          pageSize: request.pageSize,
-          search: request.search,
-          status: request.status,
-          type: request.type,
-          sortBy: request.sortBy,
-          sortDirection: request.sortDirection,
-        }),
-      }),
+      this.schedulesApi.findAll({
+        page: request.page,
+        pageSize: request.pageSize,
+        search: request.search,
+        status: request.status,
+        type: request.type,
+        sortBy: request.sortBy,
+        sortDirection: request.sortDirection,
+      }, 'body'),
     );
   }
 
   getSchedule(request: GetScheduleRequest): Observable<GetScheduleResponse> {
-    return this.request(
-      this.http.get<GetScheduleResponse>(`/schedules/${request.id}`),
-    );
+    return this.request(this.schedulesApi.findOne({ id: request.id }, 'body'));
   }
 
   getMonitoringSnapshot(): Observable<MonitoringSnapshotResponse> {
-    return this.request(
-      this.http.get<MonitoringSnapshotResponse>('/schedules/monitoring'),
-    );
+    return this.request(this.schedulesApi.monitoring('body'));
   }
 
   cancelSchedule(
     request: CancelScheduleRequest,
   ): Observable<CancelScheduleResponse> {
-    return this.request(
-      this.http.patch<CancelScheduleResponse>(
-        `/schedules/${request.id}/cancel`,
-        {},
-      ),
-    );
+    return this.request(this.schedulesApi.cancel({ id: request.id }, 'body'));
   }
 
-  private request<T extends ApiResponse<unknown>>(source: Observable<T>) {
+  private request<T extends { success: boolean; error?: unknown }>(
+    source: Observable<T>,
+  ): Observable<T> {
     return source.pipe(
       timeout({ first: REQUEST_TIMEOUT_MS }),
       map((response) => this.assertSuccessfulResponse(response)),
@@ -91,27 +89,53 @@ export class ScheduleApiService {
     );
   }
 
-  private assertSuccessfulResponse<T extends ApiResponse<unknown>>(
+  private assertSuccessfulResponse<T extends { success: boolean; error?: unknown }>(
     response: T,
   ): T {
     if (response.success) {
       return response;
     }
 
+    const error = this.readResponseError(response.error);
+
     throw new ApiClientError({
       kind: 'api',
-      code: response.error?.code ?? 'API_ERROR',
-      message: response.error?.message ?? 'The API request failed.',
-      details: response.error?.details,
-      correlationId: response.correlationId,
+      code: error?.code ?? 'API_ERROR',
+      message: error?.message ?? 'The API request failed.',
+      details: error?.details,
+      correlationId: this.readCorrelationId(response),
     });
   }
 
-  private cleanParams(params: Record<string, string | number | undefined>) {
-    return Object.fromEntries(
-      Object.entries(params)
-        .filter(([, value]) => value !== undefined && value !== '')
-        .map(([key, value]) => [key, String(value)]),
-    );
+  private readResponseError(error: unknown) {
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      'code' in error &&
+      'message' in error &&
+      typeof error.code === 'string' &&
+      typeof error.message === 'string'
+    ) {
+      return {
+        code: error.code,
+        message: error.message,
+        details: 'details' in error ? error.details : undefined,
+      };
+    }
+
+    return null;
+  }
+
+  private readCorrelationId(response: unknown) {
+    if (
+      typeof response === 'object' &&
+      response !== null &&
+      'correlationId' in response &&
+      typeof response.correlationId === 'string'
+    ) {
+      return response.correlationId;
+    }
+
+    return undefined;
   }
 }

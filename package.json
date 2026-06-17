@@ -2,7 +2,10 @@
   "name": "@org/source",
   "version": "0.0.0",
   "license": "MIT",
-  "scripts": {},
+  "scripts": {
+    "generate-api": "npm run generate-api:spec && openapi-generator-cli generate -c openapi-generator.config.json",
+    "generate-api:spec": "ts-node --project apps/api/tsconfig.app.json tools/export-openapi.ts"
+  },
   "private": true,
   "dependencies": {
     "@angular-devkit/build-angular": "21.2.7",
@@ -52,6 +55,7 @@
     "@nx/vitest": "22.7.5",
     "@nx/web": "22.7.5",
     "@nx/workspace": "22.7.5",
+    "@openapitools/openapi-generator-cli": "^2.38.0",
     "@playwright/test": "^1.36.0",
     "@schematics/angular": "21.2.7",
     "@swc-node/register": "1.11.1",
@@ -80,7 +84,7 @@
     "typescript": "~5.9.2",
     "typescript-eslint": "^8.40.0",
     "vite": "^7.3.2",
-    "vitest": "4.0.9",
-    "vite-tsconfig-paths": "^5.1.4"
+    "vite-tsconfig-paths": "^5.1.4",
+    "vitest": "4.0.9"
   }
 }

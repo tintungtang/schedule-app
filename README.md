@@ -86,6 +86,15 @@ Schedules:
 - `GET /api/schedules/:id`
 - `PATCH /api/schedules/:id/cancel`
 
+Generate the Angular typed API client from Swagger:
+
+```bash
+npm run generate-api
+```
+
+See [docs/api-generation.md](docs/api-generation.md) for generator options and
+the update workflow.
+
 Task types:
 
 - `FILE_READ`: `{ "filePath": "/path/to/file.txt" }`

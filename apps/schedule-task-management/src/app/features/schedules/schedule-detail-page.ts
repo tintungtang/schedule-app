@@ -114,7 +114,8 @@ export class ScheduleDetailPage {
   }
 
   protected canCancel(task: ScheduleTask) {
-    return [TaskStatus.PENDING, TaskStatus.RETRYING].includes(task.status);
+    return (TaskStatus.PENDING === task.status ||
+      TaskStatus.RETRYING === task.status);
   }
 
   protected isCancelDisabled(task: ScheduleTask) {

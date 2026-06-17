@@ -1,7 +1,7 @@
-import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, Observable, throwError, timeout } from 'rxjs';
 
+import { HealthApi } from '../api/generated';
 import {
   HealthCheckResponse,
   ReadinessCheckResponse,
@@ -14,14 +14,14 @@ const REQUEST_TIMEOUT_MS = 5_000;
   providedIn: 'root',
 })
 export class HealthApiService {
-  private readonly http = inject(HttpClient);
+  private readonly healthApi = inject(HealthApi);
 
   health(): Observable<HealthCheckResponse> {
-    return this.request(this.http.get<HealthCheckResponse>('/health'));
+    return this.request(this.healthApi.health());
   }
 
   ready(): Observable<ReadinessCheckResponse> {
-    return this.request(this.http.get<ReadinessCheckResponse>('/ready'));
+    return this.request(this.healthApi.ready());
   }
 
   private request<T>(source: Observable<T>): Observable<T> {

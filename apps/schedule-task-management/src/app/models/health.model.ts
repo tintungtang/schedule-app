@@ -1,21 +1,27 @@
-export type HealthStatus = 'ok';
+import {
+  HealthResponseDtoStatusEnum,
+  type HealthResponseDto,
+  ReadyResponseDtoDependenciesDatabaseEnum,
+  ReadyResponseDtoStatusEnum,
+  type ReadyResponseDto,
+} from '../api/generated';
 
-export type ReadyStatus = 'ready' | 'not_ready';
+export const HealthStatus = HealthResponseDtoStatusEnum;
+export type HealthStatus = `${HealthResponseDtoStatusEnum}`;
 
-export type DependencyStatus = 'up' | 'down';
+export const ReadyStatus = ReadyResponseDtoStatusEnum;
+export type ReadyStatus = `${ReadyResponseDtoStatusEnum}`;
 
-export interface HealthResponse {
+export const DependencyStatus = ReadyResponseDtoDependenciesDatabaseEnum;
+export type DependencyStatus = `${ReadyResponseDtoDependenciesDatabaseEnum}`;
+
+export type HealthResponse = Omit<HealthResponseDto, 'status'> & {
   status: HealthStatus;
-  timestamp: string;
-}
+};
 
-export interface ReadyResponse {
+export type ReadyResponse = Omit<ReadyResponseDto, 'status'> & {
   status: ReadyStatus;
-  dependencies: {
-    database: DependencyStatus;
-  };
-  timestamp: string;
-}
+};
 
 export type HealthCheckResponse = HealthResponse;
 

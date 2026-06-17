@@ -34,10 +34,14 @@ async function bootstrap() {
     .setTitle('Schedule Task API')
     .setDescription('Backend API for managing scheduled tasks.')
     .setVersion('1.0')
+    .addServer(`/${globalPrefix}`)
     .addTag('health')
     .addTag('schedules')
     .build();
-  const swaggerDocument = SwaggerModule.createDocument(app, swaggerConfig);
+  const swaggerDocument = SwaggerModule.createDocument(app, swaggerConfig, {
+    ignoreGlobalPrefix: true,
+    operationIdFactory: (_controllerKey, methodKey) => methodKey,
+  });
   SwaggerModule.setup('docs', app, swaggerDocument);
 
   await app.listen(port, host);

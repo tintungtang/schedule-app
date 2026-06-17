@@ -32,9 +32,7 @@ import { NotificationService } from '../../shared/notification.service';
 export class SchedulesPage {
   protected readonly schedules = inject(ScheduleStore);
   private readonly notifications = inject(NotificationService);
-  protected readonly taskStatuses = Object.values(TaskStatus).filter(
-    (status) => status !== TaskStatus.CANCELLED,
-  );
+  protected readonly taskStatuses = Object.values(TaskStatus);
   protected readonly taskTypes = Object.values(TaskType);
   protected readonly pageSizeOptions = [10, 25, 50];
   protected readonly columns: DataTableColumn[] = [
@@ -174,7 +172,8 @@ export class SchedulesPage {
   }
 
   protected canCancel(task: ScheduleTask) {
-    return [TaskStatus.PENDING, TaskStatus.RETRYING].includes(task.status);
+    return (TaskStatus.PENDING === task.status ||
+      TaskStatus.RETRYING === task.status);
   }
 
   protected isCancelDisabled(task: ScheduleTask) {

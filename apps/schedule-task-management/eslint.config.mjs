@@ -2,6 +2,12 @@ import nx from '@nx/eslint-plugin';
 import baseConfig from '../../eslint.config.mjs';
 
 export default [
+  {
+    ignores: [
+      'apps/schedule-task-management/src/app/api/generated/**/*',
+      '**/src/app/api/generated/**/*',
+    ],
+  },
   ...nx.configs['flat/angular'],
   ...nx.configs['flat/angular-template'],
   ...baseConfig,

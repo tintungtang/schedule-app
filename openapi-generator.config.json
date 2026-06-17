@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/@openapitools/openapi-generator-cli/config.schema.json",
+  "generatorName": "typescript-angular",
+  "inputSpec": "tmp/openapi.json",
+  "outputDir": "apps/schedule-task-management/src/app/api/generated",
+  "additionalProperties": {
+    "ngVersion": "21.2.9",
+    "rxjsVersion": "7.8.0",
+    "tsVersion": "5.9.2",
+    "zonejsVersion": "0.16.0",
+    "providedIn": "root",
+    "supportsES6": true,
+    "stringEnums": true,
+    "enumPropertyNaming": "original",
+    "fileNaming": "kebab-case",
+    "modelPropertyNaming": "original",
+    "serviceFileSuffix": ".api",
+    "serviceSuffix": "Api",
+    "useSingleRequestParameter": true
+  }
+}
