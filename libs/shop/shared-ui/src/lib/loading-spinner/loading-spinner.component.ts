@@ -1,13 +1,27 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  ChangeDetectionStrategy,
+  computed,
+  input,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
+
+export type LoadingSpinnerSize = 'sm' | 'md' | 'lg';
 
 @Component({
   selector: 'shop-loading-spinner',
   imports: [CommonModule],
   template: `
-    <div class="spinner-container">
-      <div class="spinner"></div>
-      <p>Loading...</p>
+    <div
+      class="spinner-container"
+      [class]="containerClasses()"
+      [attr.aria-label]="ariaLabel()"
+      role="status"
+    >
+      <div class="spinner" aria-hidden="true"></div>
+      @if (label()) {
+        <p>{{ label() }}</p>
+      }
     </div>
   `,
   styles: [
@@ -17,16 +31,37 @@ import { CommonModule } from '@angular/common';
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        padding: 48px;
+        gap: 12px;
+        padding: 32px;
       }
 
       .spinner {
-        width: 40px;
-        height: 40px;
-        border: 4px solid #f3f3f3;
-        border-top: 4px solid #3498db;
+        width: 32px;
+        height: 32px;
+        border: 3px solid #e5e7eb;
+        border-top-color: #3498db;
         border-radius: 50%;
         animation: spin 1s linear infinite;
+      }
+
+      .spinner-container--sm {
+        padding: 16px;
+      }
+
+      .spinner-container--sm .spinner {
+        width: 20px;
+        height: 20px;
+        border-width: 2px;
+      }
+
+      .spinner-container--lg {
+        padding: 48px;
+      }
+
+      .spinner-container--lg .spinner {
+        width: 44px;
+        height: 44px;
+        border-width: 4px;
       }
 
       @keyframes spin {
@@ -39,7 +74,7 @@ import { CommonModule } from '@angular/common';
       }
 
       p {
-        margin-top: 16px;
+        margin: 0;
         color: #666;
         font-size: 1rem;
       }
@@ -47,4 +82,12 @@ import { CommonModule } from '@angular/common';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class LoadingSpinnerComponent {}
+export class LoadingSpinnerComponent {
+  readonly label = input('Loading...');
+  readonly size = input<LoadingSpinnerSize>('md');
+  readonly ariaLabel = input('Loading');
+
+  readonly containerClasses = computed(
+    () => `spinner-container--${this.size()}`,
+  );
+}
