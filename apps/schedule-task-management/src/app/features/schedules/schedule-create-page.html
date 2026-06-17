@@ -35,9 +35,25 @@
 
       <label>
         <span>Cron expression</span>
+        <select
+          data-testid="cron-preset"
+          [hidden]="advancedCronExpr()"
+          [value]="form.controls.cronExpr.value"
+          (change)="setCronExpr($any($event.target).value)"
+          (blur)="markCronExprTouched()"
+        >
+          <option value="">No recurring schedule</option>
+          @for (option of cronPresets; track option.value) {
+          <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
         <input
+          data-testid="cron-expression"
+          [hidden]="!advancedCronExpr()"
           type="text"
-          formControlName="cronExpr"
+          [value]="form.controls.cronExpr.value"
+          (input)="setCronExpr($any($event.target).value)"
+          (blur)="markCronExprTouched()"
           placeholder="*/15 * * * *"
         />
         @if (errorFor(form.controls.cronExpr, 'Cron expression'); as error) {
@@ -45,6 +61,15 @@
         } @if (scheduleModeError(); as error) {
         <small>{{ error }}</small>
         }
+      </label>
+
+      <label class="checkbox-field">
+        <input
+          type="checkbox"
+          [checked]="advancedCronExpr()"
+          (change)="setAdvancedCronExpr($any($event.target).checked)"
+        />
+        <span>Advanced</span>
       </label>
 
       <label>

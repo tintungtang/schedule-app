@@ -125,6 +125,9 @@ describe('ScheduleCreatePage', () => {
     const form = component['form'];
 
     form.controls.payload.setValue({ filePath: '/tmp/example.txt' });
+    component['setAdvancedCronExpr'](true);
+    fixture.detectChanges();
+
     form.controls.cronExpr.setValue('* *');
     form.controls.cronExpr.markAsTouched();
     fixture.detectChanges();
@@ -145,6 +148,60 @@ describe('ScheduleCreatePage', () => {
     );
   });
 
+  it('clears the schedule mode error when cron is cleared', () => {
+    const form = component['form'];
+
+    form.controls.payload.setValue({ filePath: '/tmp/example.txt' });
+    form.controls.scheduleAt.setValue('2099-01-01T10:30');
+    form.controls.scheduleAt.markAsTouched();
+    component['setCronExpr']('*/15 * * * *');
+    component['markCronExprTouched']();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain(
+      'Use either schedule time or cron expression, not both.',
+    );
+
+    component['setCronExpr']('');
+    fixture.detectChanges();
+
+    expect(form.hasError('singleScheduleMode')).toBe(false);
+    expect(fixture.nativeElement.textContent).not.toContain(
+      'Use either schedule time or cron expression, not both.',
+    );
+  });
+
+  it('uses cron presets by default and exposes advanced custom expressions', () => {
+    const form = component['form'];
+    const cronSelect: HTMLSelectElement = fixture.nativeElement.querySelector(
+      '[data-testid="cron-preset"]',
+    );
+
+    expect(cronSelect).not.toBe(null);
+    expect(
+      Array.from(cronSelect.options).map((option) => option.textContent),
+    ).toEqual([
+      'No recurring schedule',
+      '1 Minute',
+      '5 Minutes',
+      '15 Minutes',
+      '1 Hour',
+    ]);
+
+    component['setAdvancedCronExpr'](true);
+    fixture.detectChanges();
+
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="cron-expression"]'),
+    ).not.toBe(null);
+
+    form.controls.cronExpr.setValue('0 9 * * 1');
+    component['setAdvancedCronExpr'](false);
+    fixture.detectChanges();
+
+    expect(form.controls.cronExpr.value).toBe('');
+  });
+
   it('includes future scheduleAt and trimmed cron values in create requests', async () => {
     const form = component['form'];
     const scheduleAt = '2099-01-01T10:30';
@@ -163,6 +220,7 @@ describe('ScheduleCreatePage', () => {
 
     scheduleStore.createTask.mockClear();
     form.controls.scheduleAt.setValue('');
+    component['setAdvancedCronExpr'](true);
     form.controls.cronExpr.setValue('  */15 * * * *  ');
     fixture.detectChanges();
 

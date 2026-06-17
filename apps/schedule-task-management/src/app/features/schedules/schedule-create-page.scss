@@ -77,6 +77,20 @@ label {
   }
 }
 
+.checkbox-field {
+  align-content: end;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+
+  input {
+    width: 1rem;
+    min-height: 1rem;
+    accent-color: #0f766e;
+  }
+}
+
 .wide {
   grid-column: 1 / -1;
 }
