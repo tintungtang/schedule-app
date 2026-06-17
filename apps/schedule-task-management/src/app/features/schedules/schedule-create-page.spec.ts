@@ -105,4 +105,88 @@ describe('ScheduleCreatePage', () => {
       timeoutSeconds: 300,
     });
   });
+
+  it('requires scheduleAt values to be in the future', () => {
+    const form = component['form'];
+
+    form.controls.payload.setValue({ filePath: '/tmp/example.txt' });
+    form.controls.scheduleAt.setValue('2000-01-01T00:00');
+    form.controls.scheduleAt.markAsTouched();
+    fixture.detectChanges();
+
+    expect(form.controls.scheduleAt.hasError('futureDateTime')).toBe(true);
+    expect(form.valid).toBe(false);
+    expect(fixture.nativeElement.textContent).toContain(
+      'Schedule time must be in the future.',
+    );
+  });
+
+  it('validates cron expressions and prevents mixing one-off and cron schedules', () => {
+    const form = component['form'];
+
+    form.controls.payload.setValue({ filePath: '/tmp/example.txt' });
+    form.controls.cronExpr.setValue('* *');
+    form.controls.cronExpr.markAsTouched();
+    fixture.detectChanges();
+
+    expect(form.controls.cronExpr.hasError('cronExpression')).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain(
+      'Enter a valid 5-field cron expression.',
+    );
+
+    form.controls.cronExpr.setValue('*/15 * * * *');
+    form.controls.scheduleAt.setValue('2099-01-01T10:30');
+    form.controls.scheduleAt.markAsTouched();
+    fixture.detectChanges();
+
+    expect(form.hasError('singleScheduleMode')).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain(
+      'Use either schedule time or cron expression, not both.',
+    );
+  });
+
+  it('includes future scheduleAt and trimmed cron values in create requests', async () => {
+    const form = component['form'];
+    const scheduleAt = '2099-01-01T10:30';
+
+    form.controls.payload.setValue({ filePath: '/tmp/example.txt' });
+    form.controls.scheduleAt.setValue(scheduleAt);
+    fixture.detectChanges();
+
+    await component['submit']();
+
+    expect(scheduleStore.createTask).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scheduleAt: new Date(scheduleAt).toISOString(),
+      }),
+    );
+
+    scheduleStore.createTask.mockClear();
+    form.controls.scheduleAt.setValue('');
+    form.controls.cronExpr.setValue('  */15 * * * *  ');
+    fixture.detectChanges();
+
+    await component['submit']();
+
+    expect(scheduleStore.createTask).toHaveBeenCalledWith(
+      expect.objectContaining({
+        cronExpr: '*/15 * * * *',
+      }),
+    );
+  });
+
+  it('shows a submit error and resets submitting when create fails', async () => {
+    scheduleStore.createTask.mockRejectedValueOnce(new Error('Nope'));
+    const form = component['form'];
+
+    form.controls.payload.setValue({ filePath: '/tmp/example.txt' });
+    fixture.detectChanges();
+
+    await component['submit']();
+
+    expect(component['submitting'].value).toBe(false);
+    expect(component['submitError']).toBe(
+      'Unable to create schedule. Check the form and try again.',
+    );
+  });
 });
