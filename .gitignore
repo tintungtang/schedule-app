@@ -25,6 +25,8 @@ node_modules
 !.vscode/extensions.json
 
 # misc
+/.env
+/.env.local
 /.sass-cache
 /connect.lock
 /coverage

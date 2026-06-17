@@ -44,15 +44,66 @@ Non-functional requirements:
 
 ```bash
 npm install
-cp .env.example .env
-docker compose up -d postgres mailhog
-npx prisma generate
-npx prisma migrate deploy
-npx nx serve api
+docker compose -f docker-compose.dev.yml up -d
+npm exec nx serve api
 ```
 
 The API starts on `http://localhost:3333/api` by default. Swagger is available
-at `http://localhost:3333/docs`.
+at `http://localhost:3333/docs`. The API reads database settings from
+individual `DATABASE_*` environment variables and builds its PostgreSQL
+connection string at startup.
+
+## Local PostgreSQL Development
+
+Start PostgreSQL:
+
+```bash
+docker compose -f docker-compose.dev.yml up -d
+```
+
+Stop PostgreSQL:
+
+```bash
+docker compose -f docker-compose.dev.yml down
+```
+
+Stop PostgreSQL and remove local data:
+
+```bash
+docker compose -f docker-compose.dev.yml down -v
+```
+
+The development database uses a Docker volume named `postgres_data`, so data
+persists across container restarts unless you run `down -v`.
+
+Verify the container and health check:
+
+```bash
+docker compose -f docker-compose.dev.yml ps
+docker compose -f docker-compose.dev.yml logs postgres
+docker exec schedule-postgres pg_isready -U scheduler -d scheduler_db
+```
+
+Connect from DBeaver, pgAdmin, or another PostgreSQL client with:
+
+```text
+Host: localhost
+Port: 5432
+Database: scheduler_db
+Username: scheduler
+Password: scheduler
+```
+
+The checked-in `.env.development` file contains these local development values.
+For other environments, set:
+
+```text
+DATABASE_HOST=localhost
+DATABASE_PORT=5432
+DATABASE_NAME=scheduler_db
+DATABASE_USERNAME=scheduler
+DATABASE_PASSWORD=scheduler
+```
 
 ## Docker Compose
 
@@ -123,8 +174,7 @@ npx nx run-many -t test
 
 - Do not commit `.env`; it is ignored by Git.
 - `.env.example` contains local-development placeholders only.
-- Set strong `POSTGRES_PASSWORD` and `DATABASE_URL` values outside local
-  development.
+- Set strong database usernames and passwords outside local development.
 - Unexpected server errors return a generic client message and log details with
   the correlation ID.
 

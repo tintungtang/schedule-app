@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "license": "MIT",
   "scripts": {
+    "db:seed": "prisma db seed",
     "generate-api": "npm run generate-api:spec && openapi-generator-cli generate -c openapi-generator.config.json",
     "generate-api:spec": "ts-node --project apps/api/tsconfig.app.json tools/export-openapi.ts"
   },

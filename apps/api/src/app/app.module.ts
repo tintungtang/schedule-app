@@ -3,6 +3,10 @@ import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
 
 import { CorrelationIdMiddleware } from './common/correlation-id.middleware';
+import {
+  databaseConfig,
+  validateDatabaseEnvironment,
+} from './config/database.config';
 import { RequestContextService } from './common/request-context.service';
 import { HealthModule } from './health/health.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -12,7 +16,13 @@ import { TasksModule } from './tasks/tasks.module';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: ['.env.local', '.env'],
+      envFilePath: [
+        '.env.local',
+        `.env.${process.env.NODE_ENV ?? 'development'}`,
+        '.env',
+      ],
+      load: [databaseConfig],
+      validate: validateDatabaseEnvironment,
     }),
     ScheduleModule.forRoot(),
     PrismaModule,
